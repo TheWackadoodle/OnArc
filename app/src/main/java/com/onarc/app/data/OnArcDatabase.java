@@ -6,7 +6,7 @@ import androidx.room.Database;
 import androidx.room.Room;
 import androidx.room.RoomDatabase;
 
-@Database(entities = {ArcEntity.class, DialEntity.class}, version = 2, exportSchema = false)
+@Database(entities = {ArcEntity.class, DialEntity.class}, version = 3, exportSchema = false)
 public abstract class OnArcDatabase extends RoomDatabase {
      private static OnArcDatabase instance;
 

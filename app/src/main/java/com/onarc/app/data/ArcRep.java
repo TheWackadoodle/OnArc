@@ -20,12 +20,20 @@ public class ArcRep {
           return arcDao.getAllArcs();
      }
 
-     public void insert(ArcEntity arc) {
-          executor.execute(() -> arcDao.insert(arc));
+     public void insert(ArcEntity arc, DialRep.InsertCallback callback) {
+          executor.execute(() -> {
+          int avalArcs = arcDao.getArcCount(arc.getDialId());
+          if (avalArcs < 288) {
+               arcDao.insert(arc);
+               if (callback != null)
+                    callback.done(true);
+          } else if (callback != null)
+               callback.done(false);
+          });
      }
 
-     public LiveData<ArcEntity> getArcById(String id) {
-          return arcDao.getArcById(id);
+     public LiveData<ArcEntity> getArcById(Long arcId) {
+          return arcDao.getArcById(arcId);
      }
 
      public void update(ArcEntity arc) {
@@ -35,4 +43,4 @@ public class ArcRep {
      public void delete(ArcEntity arc) {
           executor.execute(() -> arcDao.delete(arc));
      }
-}
+}-

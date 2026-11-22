@@ -1,18 +1,14 @@
 package com.onarc.app.data;
 
-import androidx.annotation.NonNull;
 import androidx.room.Entity;
 import androidx.room.PrimaryKey;
 
 @Entity(tableName = "arcs")
 public class ArcEntity {
 
-    @PrimaryKey
-    @NonNull
-    private Long id;
-
-    // Which Dial this arc is on
-    private Long dialId;
+    @PrimaryKey(autoGenerate = true)
+    private long arcId;
+    private long dialId;
 
     // Core fields
     private String name;
@@ -33,26 +29,25 @@ public class ArcEntity {
     private boolean nudgeSound;
 
     // Default Constructor required by Room
-    public ArcEntity(@NonNull Long id) {
-         this.id = id;
+    public ArcEntity() {
     }
 
     // --- Getters & Setters ---
 
-    @NonNull
-    public Long getId() {
-        return id;
+    public long getArcId() {
+        return arcId;
     }
 
-    public void setId(@NonNull Long id) {
-        this.id = id;
+    public void setArcId(long arcId) {
+        this.arcId = arcId;
     }
 
-    public Long getDialId() {
+
+    public long getDialId() {
         return dialId;
     }
 
-    public void setDialId(Long dialId) {
+    public void setDialId(long dialId) {
         this.dialId = dialId;
     }
 

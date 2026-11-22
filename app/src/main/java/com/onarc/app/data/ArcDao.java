@@ -23,6 +23,9 @@ public interface ArcDao {
      @Query("SELECT * FROM arcs ORDER BY startMinute ASC")
      LiveData<List<ArcEntity>> getAllArcs();
 
-     @Query("SELECT * FROM arcs WHERE id = :id LIMIT 1")
-     LiveData<ArcEntity> getArcById(String id);
+     @Query("SELECT * FROM arcs WHERE arcId = :arcId LIMIT 1")
+     LiveData<ArcEntity> getArcById(Long arcId);
+
+     @Query("SELECT COUNT(arcId) FROM arcs WHERE dialId = :dialId")
+     int getArcCount(long dialId);
 }

@@ -33,19 +33,21 @@ public class DialRep {
      }
 
      public interface InsertCallback {
-          static void done(boolean saved) {
-
-          }
+          void done(boolean saved);
      }
 
-     public void insert(DialEntity dial) {
+     public void insert(DialEntity dial, InsertCallback callback) {
           executor.execute(() -> {
                int avalDials = dialDao.getDialCount();
                if (avalDials < 99) {
                     dialDao.insert(dial);
-                    InsertCallback.done(true);
+                    if (callback != null) {
+                         callback.done(true);
+                    }
                } else {
-                    InsertCallback.done(false);
+                    if (callback != null) {
+                         callback.done(false);
+                    }
                }
           });
      }
