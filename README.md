@@ -61,7 +61,7 @@ Open the project in Android Studio and run the `app` configuration on a device o
 - **An arc knows its Dial through its `dialId` field**, not through its own ID.
 - **`isDefault` replaces the old S/U origin.** `true` means it shipped with the app (the default Dial and its arcs). `false` means the user made it.
 - **IDs are never reused.** A deleted ID stays retired. This is fine, because the limits count rows, not ID numbers.
-- (The old custom format, `DU04` / `AU04045`, is retired. `IdSystem.java` is kept, commented out, for reference.)
+- (The old custom format, `DU04` / `AU04045`, is retired.)
 
 ## Shelved for now
 
