@@ -1,10 +1,10 @@
 package com.onarc.app.data;
 
+import java.util.List;
 import android.content.Context;
 import androidx.lifecycle.LiveData;
-import java.util.List;
-import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ExecutorService;
 
 public class ArcRep {
 
@@ -43,4 +43,4 @@ public class ArcRep {
      public void delete(ArcEntity arc) {
           executor.execute(() -> arcDao.delete(arc));
      }
-}-
+}

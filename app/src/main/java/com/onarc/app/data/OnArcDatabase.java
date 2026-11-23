@@ -1,7 +1,6 @@
 package com.onarc.app.data;
 
 import android.content.Context;
-
 import androidx.room.Database;
 import androidx.room.Room;
 import androidx.room.RoomDatabase;
@@ -13,7 +12,9 @@ public abstract class OnArcDatabase extends RoomDatabase {
      public static synchronized OnArcDatabase getInstance(Context context) {
           if (instance == null) {
                instance = Room.databaseBuilder(context.getApplicationContext(),
-                         OnArcDatabase.class, "onarc_database").build();
+                    OnArcDatabase.class, "onarc_database")
+                    .fallbackToDestructiveMigration(true)
+                    .build();
           }
           return instance;
      }

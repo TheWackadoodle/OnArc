@@ -61,8 +61,4 @@ public class DialRep {
      public void delete(DialEntity dial) {
           executor.execute(() -> dialDao.delete(dial));
      }
-
-     public List<Long> dialIdsList() {
-          return dialDao.getAllDialIds();
-     }
 }

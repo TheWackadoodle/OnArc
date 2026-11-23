@@ -32,9 +32,6 @@ public interface DialDao {
      @Query("SELECT * FROM arcs WHERE dialId = :dialId ORDER BY startMinute ASC")
      LiveData<List<ArcEntity>> getArcsForDial(Long dialId);
 
-     @Query("SELECT dialId FROM dials")
-     List<Long> getAllDialIds();
-
      @Query("SELECT COUNT(dialId) FROM dials")
      int getDialCount();
 }

@@ -1,8 +1,8 @@
-package com.onarc.app.data;
+/* package com.onarc.app.data;
 
 import org.apache.commons.lang3.StringUtils;
 
-// This file is mothballed, for now.  Do not treat it as a real file.
+This file is mothballed, for now.  Do not treat it as a real file.
 /*public class IdSystem {
 
      private enum TypeTag {
