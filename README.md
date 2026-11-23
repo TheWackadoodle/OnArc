@@ -52,25 +52,21 @@ Open the project in Android Studio and run the `app` configuration on a device o
 
 - **99 Dials** total.
 - **288 arcs per Dial** (the most that fit in 24 hours at 5 minutes each).
+- Both are checked in the Reps before saving: `DialRep.insert` counts the Dials, and `ArcRep.insert` counts that Dial's arcs. Each one reports back through `InsertCallback` (`true` = saved, `false` = at the limit).
 
 ## IDs
 
-| Kind | Format | Example | Reads as |
-|---|---|---|---|
-| Dial | `D` + origin + dial # | `DU04` | Dial, user-made, #04 |
-| Arc | `A` + origin + dial # + arc # | `AU04045` | Arc, user-made, on Dial 04, arc #045 |
-
-- **Origin:** `S` = shipped with the app, `U` = user-made. For arcs, it's how the arc itself was born: arcs that ship on the default Dial are `S`, and arcs the user adds (to any Dial) are `U`.
-- **No check digit.** Dropped as overkill.
-- **The whole ID is the key.** `AS01001` and `AU01001` can both exist.
-- **Numbering:** each new ID takes the lowest free number, worked out fresh from the database every time. Deleted numbers get reused.
-- **Open:** can a `DS01` and a `DU01` both exist? If so, arc IDs can't tell which Dial 01 they mean.
+- **Room makes every ID.** Both IDs are `long` primary keys with `@PrimaryKey(autoGenerate = true)`: `dialId` on `DialEntity` and `arcId` on `ArcEntity`. Nothing in the code builds or picks an ID.
+- **An ID only says "which row."** It carries no type, origin or Dial number.
+- **An arc knows its Dial through its `dialId` field**, not through its own ID.
+- **`isDefault` replaces the old S/U origin.** `true` means it shipped with the app (the default Dial and its arcs). `false` means the user made it.
+- **IDs are never reused.** A deleted ID stays retired. This is fine, because the limits count rows, not ID numbers.
+- (The old custom format, `DU04` / `AU04045`, is retired. `IdSystem.java` is kept, commented out, for reference.)
 
 ## Shelved for now
 
 - **Tags** on Dials (user-only labels for filtering).
 - **Nudges** (reminders and alarms). The fields stay on `ArcEntity`, but the feature isn't part of the first draft.
-- Temporary fallback IDs.
 
 ---
 
@@ -119,7 +115,7 @@ OnArc/
 - [x] `ArcEntity`
 - [x] `DialEntity`
 - [ ] Foreign key on `ArcEntity.dialId` (delete a Dial → its arcs go too)
-- [ ] ID system (see **IDs** above)
+- [x] ID system (see **IDs** above)
 - [ ] Weekday assignments (7 rows: weekday → Dial)
 - [ ] Date assignments
 - [ ] The shipped default Dial, and the 8 tray presets
