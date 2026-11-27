@@ -3,7 +3,10 @@ package com.onarc.app.data;
 import androidx.room.Entity;
 import androidx.room.PrimaryKey;
 
-@Entity(tableName = "dials")
+@Entity(
+          tableName = "dials"
+)
+
 public class DialEntity {
 
     @PrimaryKey(autoGenerate = true)

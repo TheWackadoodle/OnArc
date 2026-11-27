@@ -1,9 +1,23 @@
 package com.onarc.app.data;
 
 import androidx.room.Entity;
+import androidx.room.ForeignKey;
+import androidx.room.Index;
 import androidx.room.PrimaryKey;
 
-@Entity(tableName = "arcs")
+@Entity(
+        tableName = "arcs",
+        foreignKeys = @ForeignKey(
+                entity = DialEntity.class,
+                parentColumns = "dialId",
+                childColumns = "dialId",
+                onDelete = ForeignKey.CASCADE
+        ),
+        indices = {
+                @Index(value = "dialId")
+        }
+)
+
 public class ArcEntity {
 
     @PrimaryKey(autoGenerate = true)
@@ -41,7 +55,6 @@ public class ArcEntity {
     public void setArcId(long arcId) {
         this.arcId = arcId;
     }
-
 
     public long getDialId() {
         return dialId;
