@@ -10,7 +10,7 @@ import androidx.room.PrimaryKey;
 public class DialEntity {
 
     @PrimaryKey(autoGenerate = true)
-    private long dialId;
+    private Long dialId;
     private String name;
     private boolean isDefault; // Bool for Creator Tag replacement
 
@@ -20,7 +20,7 @@ public class DialEntity {
 
     // --- Getters & Setters ---
 
-    public long getDialId() {
+    public Long getDialId() {
         return dialId;
     }
 

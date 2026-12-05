@@ -21,8 +21,8 @@ import androidx.room.PrimaryKey;
 public class ArcEntity {
 
     @PrimaryKey(autoGenerate = true)
-    private long arcId;
-    private long dialId;
+    private Long arcId;
+    private Long dialId;
 
     // Core fields
     private String name;
@@ -48,7 +48,7 @@ public class ArcEntity {
 
     // --- Getters & Setters ---
 
-    public long getArcId() {
+    public Long getArcId() {
         return arcId;
     }
 
@@ -56,7 +56,7 @@ public class ArcEntity {
         this.arcId = arcId;
     }
 
-    public long getDialId() {
+    public Long getDialId() {
         return dialId;
     }
 
