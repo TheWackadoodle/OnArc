@@ -27,5 +27,12 @@ public class WeekdayEntity {
     private int weekdayId;
     private Long dialId;
 
-    DialEntity.dialId;
+    public WeekdayEntity() {
+    }
+
+    public int getWeekdayId() {
+        return weekdayId;
+    }
+
+
 }

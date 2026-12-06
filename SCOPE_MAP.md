@@ -29,22 +29,31 @@
 15. Release
 16. *(Optional)* CI
 
-> 🧪 **Tests are Claude's job.** They aren't in this map. Claude writes them as each phase lands, and you just run them.
+> 🧪 **Tests are the assistant's job** (on hold for now). They aren't in this map. The assistant writes them as each phase lands, and you just run them.
 
 ---
 ---
 
 # Phase 1 · 📅 Weekday Assignments
 
-**📍 Status:** Steps 1.1–1.7 ⬜ · Step 1.8 ⏸️ *(waits for Phase 3)*
+**📍 Status (2026-12-05):** Steps 1.1–1.4 🟡 started · Steps 1.5–1.7 ⬜ · Step 1.8 ⏸️ *(waits for Phase 3)* · ⚠️ **the build is broken right now**
 
 **The rule (README):** each weekday has **exactly one** Dial. A Dial can sit on 0–7 weekdays.
 
-**New files, all in `data/`:** `WeekdayEntity.java` · `WeekdayDao.java` · `WeekdayRep.java`
+**New files, all in `data/`:** `WeekdayEntity.java` · `WeekdayDao.java` · `WeekdayRep.java` *(all 3 exist now)*
+
+**On disk now**
+- `WeekdayEntity`: has the table name, the primary key field, a `Long dialId`, the foreign key and the index.
+  - ⚠️ The **last line inside the class** won't compile.
+  - The empty constructor, getters and setters aren't there yet.
+  - The delete rule is `SET_NULL`. Check it against the table in Step 1.2 and the rule above.
+- `WeekdayDao`: an empty interface, missing the annotation every DAO needs.
+- `WeekdayRep`: an empty class.
+- `OnArcDatabase`: `weekdayDao()` is in, and the version is bumped. One of the 3 changes from Step 1.4 is still missing.
 
 ---
 
-## Step 1.1: Make `WeekdayEntity` ⬜
+## Step 1.1: Make `WeekdayEntity` 🟡
 
 **🎯 Goal**
 A table called `weekdays` with one row per weekday. Each row says which Dial that day uses.
@@ -1320,7 +1329,7 @@ Set Sunday, restart the app, and it's still Sunday.
 
 **📍 Status:** Steps 8.1–8.7 ⬜
 
-**The rules (CLAUDE.md + README):**
+**The rules (GEMINI.md + README):**
 - Java is the backbone, Flutter (Dart) is the UI, and Pigeon is the bridge.
 - **No business logic in Dart.**
 - The project shape gets decided when UI work starts *(that's now)*.
@@ -1330,18 +1339,18 @@ Set Sunday, restart the app, and it's still Sunday.
 ## Step 8.1: Decide how you'll learn Dart ⬜
 
 **🎯 Goal**
-CLAUDE.md says this isn't decided yet.
+GEMINI.md says this isn't decided yet.
 
 **🔍 Discover**
 
 | Option | What it means |
 |---|---|
-| Teaching mode | Same as Java: you write it, Claude reviews |
-| Just get it done | Claude writes the Dart, you focus on Java |
-| Mixed | Claude writes the plumbing, you write the screens |
+| Teaching mode | Same as Java: you write it, Gemini reviews |
+| Just get it done | Gemini writes the Dart, you focus on Java |
+| Mixed | Gemini writes the plumbing, you write the screens |
 
 **✅ Check**
-Pick one and put it in CLAUDE.md.
+Pick one and put it in GEMINI.md.
 
 ---
 
@@ -2220,7 +2229,7 @@ Two weeks of use, the problem list is worked through, and the README Phase 7 box
 - The phone is the source of truth. The watch shows the plan and sends actions back.
 - The watch schedules **its own** haptic alarms, so nudges still work away from the phone.
 
-> Kotlin is fine here (CLAUDE.md).
+> Kotlin is fine here (GEMINI.md).
 
 ---
 
