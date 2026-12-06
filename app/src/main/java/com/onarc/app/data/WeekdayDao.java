@@ -2,12 +2,12 @@ package com.onarc.app.data;
 
 import androidx.lifecycle.LiveData;
 import androidx.room.Dao;
-import androidx.room.Delete;
 import androidx.room.Insert;
 import androidx.room.Query;
 import androidx.room.Update;
 import java.util.List;
 
+@Dao
 public interface WeekdayDao {
     @Insert
     void insert(WeekdayEntity weekday);
@@ -15,8 +15,8 @@ public interface WeekdayDao {
     @Update
     void update(WeekdayEntity weekday);
 
-    @Delete
-    void delete(WeekdayEntity weekday);
+    @Query("SELECT * FROM weekdays WHERE weekdayId = :weekdayId LIMIT 1")
+    LiveData<WeekdayEntity> getWeekdayById(int weekdayId);
 
     @Query("SELECT * FROM weekdays")
     LiveData<List<WeekdayEntity>> getAllWeekdays();
