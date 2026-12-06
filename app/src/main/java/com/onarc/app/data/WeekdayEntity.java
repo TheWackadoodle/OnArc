@@ -34,5 +34,15 @@ public class WeekdayEntity {
         return weekdayId;
     }
 
+     public void setWeekdayId(int weekdayId) {
+          this.weekdayId = weekdayId;
+     }
 
+     public Long getDialId() {
+          return dialId;
+     }
+
+     public void setDialId(Long dialId) {
+          this.dialId = dialId;
+     }
 }
