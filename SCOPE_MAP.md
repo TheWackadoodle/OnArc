@@ -1,9 +1,9 @@
 # 🗺️ OnArc Scope Map: everything left to build
 
-**📍 Status (2026-11-26)**
-- ✅ Done: project skeleton, `ArcEntity`, `DialEntity`, Room database, `ArcRep` / `DialRep`, ID system, arc → Dial foreign key
-- ⬜ To do: everything below
-- ⏸️ Blocked: waiting on an earlier step
+**📍 Status (2026-12-07)**
+- ✅ Done: project skeleton, `ArcEntity`, `DialEntity`, `WeekdayEntity` / `WeekdayDao` / `WeekdayRep`, Room database (v6), `ArcRep` / `DialRep` (with `SQLiteConstraintException` guards), ID system, arc → Dial & weekday → Dial foreign keys
+- ⬜ To do: Phase 2 (Date Assignments) and below
+- ⏸️ Blocked: Step 1.8 (7 starting weekday rows — waits for Phase 3 default Dial)
 
 **Legend for each step**
 - 🎯 **Goal**: what it's for, in plain words
@@ -36,24 +36,22 @@
 
 # Phase 1 · 📅 Weekday Assignments
 
-**📍 Status (2026-12-05):** Steps 1.1–1.4 🟡 started · Steps 1.5–1.7 ⬜ · Step 1.8 ⏸️ *(waits for Phase 3)* · ⚠️ **the build is broken right now**
+**📍 Status (2026-12-07):** Steps 1.1–1.7 ✅ · Step 1.8 ⏸️ *(waits for Phase 3)*
 
-**The rule (README):** each weekday has **exactly one** Dial. A Dial can sit on 0–7 weekdays.
+**The rule (README):** each weekday has a Dial assigned. A Dial can sit on 0–7 weekdays. Deleting an assigned Dial warns the user; if confirmed, `ForeignKey.SET_NULL` keeps the weekday row with `dialId = null` until reassigned.
 
-**New files, all in `data/`:** `WeekdayEntity.java` · `WeekdayDao.java` · `WeekdayRep.java` *(all 3 exist now)*
+**New files, all in `data/`:** `WeekdayEntity.java` · `WeekdayDao.java` · `WeekdayRep.java` *(all 3 done)*
 
 **On disk now**
-- `WeekdayEntity`: has the table name, the primary key field, a `Long dialId`, the foreign key and the index.
-  - ⚠️ The **last line inside the class** won't compile.
-  - The empty constructor, getters and setters aren't there yet.
-  - The delete rule is `SET_NULL`. Check it against the table in Step 1.2 and the rule above.
-- `WeekdayDao`: an empty interface, missing the annotation every DAO needs.
-- `WeekdayRep`: an empty class.
-- `OnArcDatabase`: `weekdayDao()` is in, and the version is bumped. One of the 3 changes from Step 1.4 is still missing.
+- `WeekdayEntity`: `weekdays` table, manual `int weekdayId` primary key, boxed `Long dialId`, `@ForeignKey` to `DialEntity` (`SET_NULL`), `@Index` on `dialId`, empty constructor, and all 4 getters/setters.
+- `WeekdayDao`: `@Dao` interface with `@Insert`, `@Update`, `getWeekdayById(int)`, `getAllWeekdays()`, and `getWeekdaysByDialId(Long)`.
+- `WeekdayRep`: background executor writes (`insert`, `update`) and `LiveData` read passthroughs.
+- `OnArcDatabase`: `WeekdayEntity.class` registered, `version = 6`, `weekdayDao()` declared.
+- `ArcRep` & `DialRep`: `SQLiteConstraintException` caught in `insert()` and reported as `false` via `InsertCallback`.
 
 ---
 
-## Step 1.1: Make `WeekdayEntity` 🟡
+## Step 1.1: Make `WeekdayEntity` ✅
 
 **🎯 Goal**
 A table called `weekdays` with one row per weekday. Each row says which Dial that day uses.
@@ -78,7 +76,7 @@ It builds, and the class has 2 fields, an empty constructor and 4 getters/setter
 
 ---
 
-## Step 1.2: Link it to `dials` ⬜
+## Step 1.2: Link it to `dials` ✅
 
 **🎯 Goal**
 A weekday's `dialId` has to point at a Dial that really exists.
@@ -103,7 +101,7 @@ Your choice keeps every weekday holding a real Dial, no matter what gets deleted
 
 ---
 
-## Step 1.3: Index `dialId` ⬜
+## Step 1.3: Index `dialId` ✅
 
 **🎯 Goal**
 The same reason as on `arcs`: any foreign key column needs an index.
@@ -119,7 +117,7 @@ The build gives no Room warning about `dialId`.
 
 ---
 
-## Step 1.4: Register it in the database ⬜
+## Step 1.4: Register it in the database ✅
 
 **🎯 Goal**
 Room only knows about tables that are listed in `OnArcDatabase`.
@@ -140,7 +138,7 @@ After Step 1.5 it builds, and the app launches with no schema or version crash.
 
 ---
 
-## Step 1.5: Write `WeekdayDao` ⬜
+## Step 1.5: Write `WeekdayDao` ✅
 
 **🎯 Goal**
 The list of things you can ask the `weekdays` table for, or tell it to do.
@@ -168,7 +166,7 @@ It builds, and every `@Query` uses the table name from Step 1.1.
 
 ---
 
-## Step 1.6: Write `WeekdayRep` ⬜
+## Step 1.6: Write `WeekdayRep` ✅
 
 **🎯 Goal**
 The UI talks to the Rep and never to the DAO directly. That's the same rule as `DialRep`.
@@ -191,7 +189,7 @@ It builds, and no method on it calls the DAO outside the executor *(LiveData rea
 
 ---
 
-## Step 1.7: Catch database refusals in the Reps ⬜
+## Step 1.7: Catch database refusals in the Reps ✅
 
 **🎯 Goal**
 Two refusals would currently **crash** the app:
