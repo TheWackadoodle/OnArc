@@ -5,6 +5,7 @@ import android.content.Context;
 import androidx.lifecycle.LiveData;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ExecutorService;
+import android.database.sqlite.SQLiteConstraintException;
 
 public class ArcRep {
 
@@ -24,9 +25,14 @@ public class ArcRep {
           executor.execute(() -> {
           int avalArcs = arcDao.getArcCount(arc.getDialId());
           if (avalArcs < 288) {
-               arcDao.insert(arc);
-               if (callback != null)
-                    callback.done(true);
+               try {
+                    arcDao.insert(arc);
+                    if (callback != null)
+                         callback.done(true);
+               } catch (SQLiteConstraintException e) {
+                    if (callback != null)
+                         callback.done(false);
+               }
           } else if (callback != null)
                callback.done(false);
           });

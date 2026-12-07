@@ -5,6 +5,7 @@ import androidx.lifecycle.LiveData;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import android.database.sqlite.SQLiteConstraintException;
 
 public class DialRep {
 
@@ -40,9 +41,15 @@ public class DialRep {
           executor.execute(() -> {
                int avalDials = dialDao.getDialCount();
                if (avalDials < 99) {
-                    dialDao.insert(dial);
-                    if (callback != null) {
-                         callback.done(true);
+                    try {
+                         dialDao.insert(dial);
+                         if (callback != null) {
+                              callback.done(true);
+                         }
+                    } catch (SQLiteConstraintException e) {
+                         if (callback != null) {
+                              callback.done(false);
+                         }
                     }
                } else {
                     if (callback != null) {
