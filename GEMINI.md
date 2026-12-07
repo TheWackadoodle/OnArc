@@ -107,25 +107,21 @@ Matthew named this format and called it "Perfect." `SCOPE_MAP.md` is written in 
 
 ---
 
-## 5. Where things stand (2026-12-05)
+## 5. Where things stand (2026-12-07)
 
-**Done and committed:**
+**Done:**
 - The Android project skeleton (Java)
 - `ArcEntity` and `DialEntity`, with auto-generated `Long` IDs (`arcId`, `dialId`) and `isDefault`
-- `ArcDao`, `DialDao`, `ArcRep`, `DialRep` (writes run on a single-thread executor, with the limits reported through `DialRep.InsertCallback`)
+- `ArcDao`, `DialDao`, `ArcRep`, `DialRep` (writes run on a single-thread executor, with limits reported through `DialRep.InsertCallback` and `SQLiteConstraintException` caught in `ArcRep` and `DialRep`)
 - **The arc → Dial foreign key:** `onDelete = CASCADE`, plus an index on `dialId`
-- `OnArcDatabase` at **version 5**, with `fallbackToDestructiveMigration(true)`
+- **Phase 1 (Steps 1.1–1.7) · Weekday Assignments:**
+  - `WeekdayEntity.java`: `weekdays` table with manual `int weekdayId` primary key, boxed `Long dialId`, `@ForeignKey` to `DialEntity` with **`ForeignKey.SET_NULL`** (locked design choice: deleting an assigned Dial warns the user; if confirmed, the weekday row survives with `dialId = null`), `@Index` on `dialId`, empty constructor, and matching getters/setters
+  - `WeekdayDao.java`: `@Dao` interface with `@Insert`, `@Update`, `getWeekdayById(int)`, `getAllWeekdays()`, and `getWeekdaysByDialId(Long)`
+  - `WeekdayRep.java`: background executor writes (`insert`, `update`) and `LiveData` read passthroughs
+  - `OnArcDatabase` at **version 6**, with `WeekdayEntity` registered, `weekdayDao()` declared, and `fallbackToDestructiveMigration(true)`
+- *(Phase 1 Step 1.8 — prepopulating the 7 starting weekday rows — stays paused until Phase 3 when the default Dial exists.)*
 
-**In progress: `SCOPE_MAP.md` Phase 1, Weekday Assignments.** Matthew has started it, and it's committed but **unfinished, and the project doesn't compile right now:**
-- `WeekdayEntity.java`: the `weekdays` table, with an `int weekdayId` primary key and a `Long dialId`, a foreign key to `dials`, and an index. Still to do or fix:
-  - There's a stray line, `DialEntity.dialId;`, at the bottom of the class, and it won't compile.
-  - There's no empty constructor, and no getters or setters.
-  - He picked **`SET_NULL`** as the delete rule. The README says each weekday has **exactly one** Dial, so this needs talking through with him when you review Step 1.2, not changing behind his back.
-- `WeekdayDao.java`: an empty interface without `@Dao`. `OnArcDatabase` already has `weekdayDao()`, which will fail until it's a real DAO.
-- `WeekdayRep.java`: an empty class.
-- `OnArcDatabase`: `WeekdayEntity` isn't in the `entities = { ... }` list yet.
-
-**Your first move:** when Matthew comes back, "check the disk" for Phase 1, and update its status in `SCOPE_MAP.md` to match what's above.
+**Next up:** `SCOPE_MAP.md` **Phase 2 · Date Assignments**, starting with Step 2.1 (`Converters.java`).
 
 **Retired, don't bring back:**
 - The custom ID formats (`DU04` / `AU04045`, check digits, the S/U origin). `IdSystem.java` was deleted on purpose.

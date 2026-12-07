@@ -42,7 +42,7 @@ Open the project in Android Studio and run the `app` configuration on a device o
 ## Weekdays and dates
 
 - The user picks **which day the week starts on**. The Dials screen shows the weekdays left to right, starting with that day.
-- **Each weekday has exactly one Dial assigned.** A Dial can be on 0–7 weekdays, in any combination.
+- **Each weekday has a Dial assigned.** A Dial can be on 0–7 weekdays, in any combination. Deleting a Dial assigned to a weekday warns the user; if confirmed, the weekday row survives with `dialId = null` (`ForeignKey.SET_NULL`) until reassigned.
 - **Dates aren't stored for weekdays.** The app works out which dates are in "this week" on the fly. Days that have already passed stay on screen until the week ends.
 - A Dial can be **assigned to a specific date ahead of time** (e.g. a family gathering). A date assignment **always beats** that date's weekday Dial. This is the ADHD accommodation: when you know a weird day is coming, set it up right then.
 - The user gets **warned before deleting or editing a Dial that's assigned to a date**, so they don't wipe it by accident.
@@ -114,9 +114,9 @@ OnArc/
 
 - [x] `ArcEntity`
 - [x] `DialEntity`
-- [ ] Foreign key on `ArcEntity.dialId` (delete a Dial → its arcs go too)
+- [x] Foreign key on `ArcEntity.dialId` (delete a Dial → its arcs go too)
 - [x] ID system (see **IDs** above)
-- [ ] Weekday assignments (7 rows: weekday → Dial)
+- [x] Weekday assignments (7 rows: weekday → Dial; starting rows wait for the default Dial)
 - [ ] Date assignments
 - [ ] The shipped default Dial, and the 8 tray presets
 - [ ] Time engine: the 5-minute grid, "this week's" dates, `ArcValidator`, which Dial a date gets (date assignment first, else the weekday's), current arc, next arc
@@ -129,8 +129,9 @@ Still to work out: DST changes and timezone travel.
 ## 3. Storage (phone)
 
 - [x] **Room** database for arcs and Dials.
-- [x] A repository layer (`ArcRep`, `DialRep`). The UI never touches the database directly.
-- [ ] Room tables for weekday and date assignments.
+- [x] A repository layer (`ArcRep`, `DialRep`, `WeekdayRep`). The UI never touches the database directly.
+- [x] Room table for weekday assignments (`weekdays`).
+- [ ] Room table for date assignments.
 - [ ] `LiveData` on the Java side, a state holder (Provider or Riverpod) on the Flutter side, with Pigeon carrying data and "something changed" signals between them.
 - [ ] Settings (week start day) in `SharedPreferences` or DataStore.
 
