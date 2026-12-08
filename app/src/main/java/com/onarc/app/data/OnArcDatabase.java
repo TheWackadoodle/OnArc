@@ -4,8 +4,10 @@ import android.content.Context;
 import androidx.room.Database;
 import androidx.room.Room;
 import androidx.room.RoomDatabase;
+import androidx.room.TypeConverters;
 
-@Database(entities = {ArcEntity.class, DialEntity.class, WeekdayEntity.class}, version = 6, exportSchema = false)
+@Database(entities = {ArcEntity.class, DialEntity.class, WeekdayEntity.class}, version = 7, exportSchema = false)
+@TypeConverters({Converters.class})
 public abstract class OnArcDatabase extends RoomDatabase {
      private static OnArcDatabase instance;
 
