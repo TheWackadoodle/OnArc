@@ -11,4 +11,12 @@ public class Converters {
           }
           return date.toEpochDay();
      }
+
+     @TypeConverter
+     public static LocalDate toLocalDate(Long epochDay) {
+          if (epochDay == null) {
+               return null;
+          }
+          return LocalDate.ofEpochDay(epochDay);
+     }
 }
