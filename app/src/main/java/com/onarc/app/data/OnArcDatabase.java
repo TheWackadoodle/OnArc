@@ -6,7 +6,7 @@ import androidx.room.Room;
 import androidx.room.RoomDatabase;
 import androidx.room.TypeConverters;
 
-@Database(entities = {ArcEntity.class, DialEntity.class, WeekdayEntity.class}, version = 7, exportSchema = false)
+@Database(entities = {ArcEntity.class, DialEntity.class, WeekdayEntity.class, DateEntity.class}, version = 7, exportSchema = false)
 @TypeConverters({Converters.class})
 public abstract class OnArcDatabase extends RoomDatabase {
      private static OnArcDatabase instance;
@@ -26,4 +26,6 @@ public abstract class OnArcDatabase extends RoomDatabase {
      public abstract DialDao dialDao();
 
      public abstract WeekdayDao weekdayDao();
+
+     public abstract DateDao dateDao();
 }
