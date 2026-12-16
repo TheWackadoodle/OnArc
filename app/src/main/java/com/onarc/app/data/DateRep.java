@@ -1,13 +1,13 @@
 package com.onarc.app.data;
 
 import android.content.Context;
+import android.database.sqlite.SQLiteConstraintException;
 import androidx.lifecycle.LiveData;
 import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import android.database.sqlite.SQLiteConstraintException;
-
 
 public class DateRep {
      private final ExecutorService executor =
@@ -26,23 +26,49 @@ public class DateRep {
           return dateDao.getDateByDate(date);
      }
 
-     public interface InsertCallback {
-          void done(boolean saved);
+     public enum InsertCallbackOutcomes {
+          SUCCESS,
+          FAILURE,
+          INVALID_DATE,
+          DUPLICATE,
+          MISSING_DATA,
+          UNKNOWN
      }
 
-     public void insert(DateEntity date, InsertCallback callback) {
+     public void insert(
+               DateEntity date,
+               java.util.function.Consumer<InsertCallbackOutcomes> callback) {
+          android.os.Handler mainHandler =
+                    new android.os.Handler(android.os.Looper.getMainLooper());
+
           executor.execute(() -> {
-               try {
-                    dateDao.insert(date);
-                    if (callback != null)
-                         callback.done(true);
-               } catch (SQLiteConstraintException e) {
-                    if (callback != null)
-                         callback.done(false);
+               InsertCallbackOutcomes outcome;
+
+               if (date == null
+                         || date.getDialId() <= 0
+                         || date.getDate() == null) {
+                    outcome = InsertCallbackOutcomes.MISSING_DATA;
+               } else {
+                    try {
+                         dateDao.insert(date);
+                         outcome = InsertCallbackOutcomes.SUCCESS;
+                    } catch (DateTimeParseException e) {
+                         outcome = InsertCallbackOutcomes.INVALID_DATE;
+                    } catch (SQLiteConstraintException e) {
+                         outcome = InsertCallbackOutcomes.DUPLICATE;
+                    } catch (android.database.sqlite.SQLiteException e) {
+                         outcome = InsertCallbackOutcomes.FAILURE;
+                    } catch (Exception e) {
+                         outcome = InsertCallbackOutcomes.UNKNOWN;
+                    }
+               }
+
+               if (callback != null) {
+                    InsertCallbackOutcomes finalOutcome = outcome;
+                    mainHandler.post(() -> callback.accept(finalOutcome));
                }
           });
      }
-
      public void delete(DateEntity date) {
           executor.execute(() -> dateDao.delete(date));
      }

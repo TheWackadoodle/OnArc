@@ -15,12 +15,12 @@ public interface WeekdayDao {
     @Update
     void update(WeekdayEntity weekday);
 
-    @Query("SELECT * FROM weekdays WHERE weekdayId = :weekdayId LIMIT 1")
+    @Query("SELECT  * FROM weekdays WHERE weekdayId = :weekdayId LIMIT 1")
     LiveData<WeekdayEntity> getWeekdayById(int weekdayId);
 
-    @Query("SELECT * FROM weekdays")
+    @Query("SELECT  * FROM weekdays")
     LiveData<List<WeekdayEntity>> getAllWeekdays();
 
-    @Query("SELECT * FROM weekdays WHERE dialId = :dialId")
+    @Query("SELECT  * FROM weekdays WHERE dialId = :dialId")
     LiveData<List<WeekdayEntity>> getWeekdaysByDialId(Long dialId);
 }
