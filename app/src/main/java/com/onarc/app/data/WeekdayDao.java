@@ -9,18 +9,22 @@ import java.util.List;
 
 @Dao
 public interface WeekdayDao {
-    @Insert
-    void insert(WeekdayEntity weekday);
 
-    @Update
-    void update(WeekdayEntity weekday);
+     @Insert
+     void insert(WeekdayEntity weekday);
 
-    @Query("SELECT  * FROM weekdays WHERE weekdayId = :weekdayId LIMIT 1")
-    LiveData<WeekdayEntity> getWeekdayById(int weekdayId);
+     @Update
+     void update(WeekdayEntity weekday);
 
-    @Query("SELECT  * FROM weekdays")
-    LiveData<List<WeekdayEntity>> getAllWeekdays();
+     // Fetches the Dial assignment for a specific day of the week (1=Mon ... 7=Sun).
+     @Query("SELECT  * FROM weekdays WHERE weekdayId = :weekdayId LIMIT 1")
+     LiveData<WeekdayEntity> getWeekdayById(int weekdayId);
 
-    @Query("SELECT  * FROM weekdays WHERE dialId = :dialId")
-    LiveData<List<WeekdayEntity>> getWeekdaysByDialId(Long dialId);
+     // Returns all 7 weekday assignments for the weekly overview.
+     @Query("SELECT  * FROM weekdays")
+     LiveData<List<WeekdayEntity>> getAllWeekdays();
+
+     // Fetches all weekdays currently assigned to a specific Dial.
+     @Query("SELECT  * FROM weekdays WHERE dialId = :dialId")
+     LiveData<List<WeekdayEntity>> getWeekdaysByDialId(Long dialId);
 }

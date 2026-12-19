@@ -12,7 +12,7 @@ import java.util.List;
 public interface DialDao {
 
      @Insert
-     void insert(DialEntity dial);
+     long insert(DialEntity dial);
 
      @Update
      void update(DialEntity dial);
@@ -20,18 +20,23 @@ public interface DialDao {
      @Delete
      void delete(DialEntity dial);
 
+     // Returns all Dials alphabetized by name for selection lists.
      @Query("SELECT * FROM dials ORDER BY name ASC")
      LiveData<List<DialEntity>> getAllDials();
 
+     // Fetches a single Dial by ID for loading into the editor.
      @Query("SELECT * FROM dials WHERE dialId = :dialId LIMIT 1")
      LiveData<DialEntity> getDialById(Long dialId);
 
+     // Gets the shipped default Dial used when no date or weekday Dial is assigned.
      @Query("SELECT * FROM dials WHERE isDefault = 1 LIMIT 1")
      LiveData<DialEntity> getDefaultDial();
 
+     // Fetches all arcs belonging to a Dial, ordered chronologically by start minute.
      @Query("SELECT * FROM arcs WHERE dialId = :dialId ORDER BY startMinute ASC")
      LiveData<List<ArcEntity>> getArcsForDial(Long dialId);
 
+     // Counts total Dials to enforce the 99 Dial limit before inserting.
      @Query("SELECT COUNT(dialId) FROM dials")
      int getDialCount();
 }

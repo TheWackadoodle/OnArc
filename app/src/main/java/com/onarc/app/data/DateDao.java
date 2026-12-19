@@ -11,18 +11,22 @@ import java.util.List;
 
 @Dao
 public interface DateDao {
+
      @Insert(onConflict = OnConflictStrategy.REPLACE)
      void insert(DateEntity date);
 
      @Delete
      void delete(DateEntity date);
 
+     // Fetches all specific date assignments associated with a Dial.
      @Query("SELECT * FROM dates WHERE dialId = :dialId")
      LiveData<List<DateEntity>> getDatesForDial(long dialId);
 
+     // Fetches the Dial assignment for a specific calendar date (overrides weekday Dial).
      @Query("SELECT * FROM dates WHERE date = :date")
      LiveData<DateEntity> getDateByDate(LocalDate date);
 
+     // Counts total specific date assignments linked to a Dial.
      @Query("SELECT COUNT(*) FROM dates WHERE dialId = :dialId")
      int getDateCountForDial(long dialId);
 }
