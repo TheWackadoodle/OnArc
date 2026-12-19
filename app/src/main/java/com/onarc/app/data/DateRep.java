@@ -26,6 +26,11 @@ public class DateRep {
           return dateDao.getDateByDate(date);
      }
 
+     public int getDateCountForDial(long dialId) {
+          return dateDao.getDateCountForDial(dialId);
+     }
+
+
      private enum InsertCallbackOutcomes {
           SUCCESS,
           FAILURE,
