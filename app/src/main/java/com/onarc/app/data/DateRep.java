@@ -26,10 +26,21 @@ public class DateRep {
           return dateDao.getDateByDate(date);
      }
 
-     public int getDateCountForDial(long dialId) {
-          return dateDao.getDateCountForDial(dialId);
-     }
+     public void hasDateAssignments(
+               long dialId,
+               java.util.function.Consumer<Boolean> callback) {
+          android.os.Handler mainHandler =
+                    new android.os.Handler(android.os.Looper.getMainLooper());
 
+          executor.execute(() -> {
+               int count = dateDao.getDateCountForDial(dialId);
+               boolean hasAssignments = count > 0;
+
+               if (callback != null) {
+                    mainHandler.post(() -> callback.accept(hasAssignments));
+               }
+          });
+     }
 
      private enum InsertCallbackOutcomes {
           SUCCESS,
