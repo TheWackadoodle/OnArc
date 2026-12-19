@@ -26,7 +26,7 @@ public class DateRep {
           return dateDao.getDateByDate(date);
      }
 
-     public enum InsertCallbackOutcomes {
+     private enum InsertCallbackOutcomes {
           SUCCESS,
           FAILURE,
           INVALID_DATE,
@@ -69,6 +69,7 @@ public class DateRep {
                }
           });
      }
+
      public void delete(DateEntity date) {
           executor.execute(() -> dateDao.delete(date));
      }
