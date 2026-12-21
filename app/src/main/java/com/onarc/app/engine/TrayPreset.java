@@ -1,5 +1,7 @@
 package com.onarc.app.engine;
 
+import com.onarc.app.data.ArcEntity;
+
 public class TrayPreset {
      private final String name;
      private final String emoji;
@@ -27,5 +29,17 @@ public class TrayPreset {
 
      public int getDurationMinutes() {
           return durationMinutes;
+     }
+
+     public static ArcEntity createArcEntity(TrayPreset preset, long dialId, int startMinute) {
+          ArcEntity arc = new ArcEntity();
+          arc.setDialId(dialId);
+          arc.setName(preset.getName());
+          arc.setEmoji(preset.getEmoji());
+          arc.setColor(preset.getColor());
+          arc.setStartMinute(startMinute);
+          arc.setEndMinute(startMinute + preset.getDurationMinutes());
+          arc.setDefault(false);
+          return arc;
      }
 }
