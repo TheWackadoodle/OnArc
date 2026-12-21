@@ -9,6 +9,7 @@ import androidx.room.TypeConverters;
 import androidx.sqlite.db.SupportSQLiteDatabase;
 import java.util.concurrent.Executors;
 
+
 @Database(entities = {ArcEntity.class, DialEntity.class, WeekdayEntity.class, DateEntity.class}, version = 7, exportSchema = false)
 @TypeConverters({Converters.class})
 public abstract class OnArcDatabase extends RoomDatabase {
