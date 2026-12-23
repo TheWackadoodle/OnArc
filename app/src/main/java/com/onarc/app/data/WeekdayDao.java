@@ -27,4 +27,7 @@ public interface WeekdayDao {
      // Fetches all weekdays currently assigned to a specific Dial.
      @Query("SELECT  * FROM weekdays WHERE dialId = :dialId")
      LiveData<List<WeekdayEntity>> getWeekdaysByDialId(Long dialId);
+
+     @Query("SELECT * FROM weekdays WHERE weekdayId = :weekdayId LIMIT 1")
+     WeekdayEntity getWeekdayByIdSync(int weekdayId);
 }

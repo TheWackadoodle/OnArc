@@ -31,4 +31,8 @@ public interface ArcDao {
      // Counts total arcs on a specific Dial to enforce the 288 arc limit per Dial.
      @Query("SELECT COUNT(arcId) FROM arcs WHERE dialId = :dialId")
      int getArcCount(long dialId);
+
+     // Fetches all arcs on a specific Dial synchronously for validation on a background thread.
+     @Query("SELECT * FROM arcs WHERE dialId = :dialId ORDER BY startMinute ASC")
+     List<ArcEntity> getArcsForDialSync(Long dialId);
 }

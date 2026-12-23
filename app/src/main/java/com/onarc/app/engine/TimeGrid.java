@@ -1,7 +1,6 @@
 package com.onarc.app.engine;
 
 import androidx.annotation.NonNull;
-
 import java.time.LocalTime;
 
 public class TimeGrid {
@@ -29,7 +28,6 @@ public class TimeGrid {
      }
 
      public static LocalTime toLocalTime(int minute) {
-          // 1440 = end-of-day midnight (LocalTime has no 24:00)
           if (minute == MINUTES_IN_DAY) {
                return LocalTime.MIDNIGHT;
           }
