@@ -30,9 +30,6 @@ public interface DialDao {
      @Query("SELECT * FROM dials WHERE dialId = :dialId LIMIT 1")
      LiveData<DialEntity> getDialById(Long dialId);
 
-     @Query("SELECT * FROM dates WHERE date = :date LIMIT 1")
-     DateEntity getDateByDateSync(LocalDate date);
-
      // Gets the shipped default Dial used when no date or weekday Dial is assigned.
      @Query("SELECT * FROM dials WHERE isDefault = 1 LIMIT 1")
      LiveData<DialEntity> getDefaultDial();

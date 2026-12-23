@@ -29,4 +29,7 @@ public interface DateDao {
      // Counts total specific date assignments linked to a Dial.
      @Query("SELECT COUNT(*) FROM dates WHERE dialId = :dialId")
      int getDateCountForDial(long dialId);
+
+     @Query("SELECT * FROM dates WHERE date = :date LIMIT 1")
+     DateEntity getDateByDateSync(LocalDate date);
 }
