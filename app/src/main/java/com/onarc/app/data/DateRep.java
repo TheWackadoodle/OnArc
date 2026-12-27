@@ -42,7 +42,7 @@ public class DateRep {
           });
      }
 
-     private enum InsertCallbackOutcomes {
+     public enum InsertCallbackOutcomes {
           SUCCESS,
           FAILURE,
           INVALID_DATE,

@@ -88,6 +88,9 @@ public final class StatusCodes {
 
      // 70x Settings
      public static final int SETTING_INVALID_WEEK_START = 700;
+     public static final int SETTING_INVALID_TOGGLE = 701;
+     public static final int SETTING_INVALID_NUDGE_MINUTES = 702;
+     public static final int SETTING_INVALID_CHOICE = 703;
 
      // 71x Android Permissions
      public static final int PERM_NOTIFICATIONS_DENIED = 710;

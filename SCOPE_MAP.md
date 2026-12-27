@@ -1,9 +1,9 @@
 # 🗺️ OnArc Scope Map: everything left to build
 
-**📍 Status (2026-12-07)**
-- ✅ Done: project skeleton, `ArcEntity`, `DialEntity`, `WeekdayEntity` / `WeekdayDao` / `WeekdayRep`, Room database (v6), `ArcRep` / `DialRep` (with `SQLiteConstraintException` guards), ID system, arc → Dial & weekday → Dial foreign keys
-- ⬜ To do: Phase 2 (Date Assignments) and below
-- ⏸️ Blocked: Step 1.8 (7 starting weekday rows — waits for Phase 3 default Dial)
+**📍 Status (2026-12-26)**
+- ✅ Done: project skeleton, Phase 1 (weekdays), Phase 2 (dates), Phase 3 (default Dial + tray), Phase 4 (time engine) and Phase 7 (settings). The Room database is at v7.
+- ⬜ To do: Phase 5 (transitions), Phase 6 (JSON), then Phase 8 and below
+- ⚠️ Loose end: `AppInfo` has placeholder text *(Step 7.4)*
 
 **Legend for each step**
 - 🎯 **Goal**: what it's for, in plain words
@@ -36,7 +36,7 @@
 
 # Phase 1 · 📅 Weekday Assignments
 
-**📍 Status (2026-12-07):** Steps 1.1–1.7 ✅ · Step 1.8 ⏸️ *(waits for Phase 3)*
+**📍 Status:** Steps 1.1–1.8 ✅
 
 **The rule (README):** each weekday has a Dial assigned. A Dial can sit on 0–7 weekdays. Deleting an assigned Dial warns the user; if confirmed, `ForeignKey.SET_NULL` keeps the weekday row with `dialId = null` until reassigned.
 
@@ -44,10 +44,11 @@
 
 **On disk now**
 - `WeekdayEntity`: `weekdays` table, manual `int weekdayId` primary key, boxed `Long dialId`, `@ForeignKey` to `DialEntity` (`SET_NULL`), `@Index` on `dialId`, empty constructor, and all 4 getters/setters.
-- `WeekdayDao`: `@Dao` interface with `@Insert`, `@Update`, `getWeekdayById(int)`, `getAllWeekdays()`, and `getWeekdaysByDialId(Long)`.
+- `WeekdayDao`: `@Dao` interface with `@Insert`, `@Update`, `getWeekdayById(int)`, `getAllWeekdays()`, `getWeekdaysByDialId(Long)`, `getWeekdayByIdSync(int)` and `updateUnassignedWeekdays(Long)` *(nothing calls that last one yet)*.
 - `WeekdayRep`: background executor writes (`insert`, `update`) and `LiveData` read passthroughs.
-- `OnArcDatabase`: `WeekdayEntity.class` registered, `version = 6`, `weekdayDao()` declared.
-- `ArcRep` & `DialRep`: `SQLiteConstraintException` caught in `insert()` and reported as `false` via `InsertCallback`.
+- `OnArcDatabase`: `WeekdayEntity.class` registered, `weekdayDao()` declared, and the 7 starting rows filled in on first launch.
+- `DialRep`: `SQLiteConstraintException` caught in `insert()` and reported as `false` via `InsertCallback`.
+- `ArcRep`: the same exception is caught in `insert()` and `update()` and reported as `DB_FOREIGN_KEY_FAILED`.
 
 ---
 
@@ -220,13 +221,13 @@ Deleting a Dial that's on a weekday gives you `false` back, and the app keeps ru
 
 ---
 
-## Step 1.8: Fill in the 7 starting rows ⏸️
+## Step 1.8: Fill in the 7 starting rows ✅
 
 **🎯 Goal**
 On first launch, all 7 weekdays point at the default Dial.
 
-**⏸️ Blocked**
-This needs the default Dial to exist first. It's built in **Step 3.3**.
+**On disk now**
+Done together with **Step 3.3**, in the `onCreate` callback in `OnArcDatabase`.
 
 **🌐 Google** *(for later)*
 - `Room prepopulate database callback`
@@ -309,7 +310,7 @@ This needs the default Dial to exist first. It's built in **Step 3.3**.
 
 # Phase 2 · 📆 Date Assignments
 
-**📍 Status:** Steps 2.1–2.7 ⬜
+**📍 Status:** Steps 2.1–2.7 ✅
 
 **The rules (README):**
 - A Dial can be assigned to a **specific date** ahead of time.
@@ -319,9 +320,16 @@ This needs the default Dial to exist first. It's built in **Step 3.3**.
 
 **New files, all in `data/`:** `Converters.java` · `DateEntity.java` · `DateDao.java` · `DateRep.java`
 
+**On disk now**
+- `Converters`: `LocalDate` ↔ `Long` (epoch day), null-safe both ways, hooked up in `OnArcDatabase`.
+- `DateEntity`: `dates` table, the date is the primary key, `CASCADE` on `dialId`, and an index.
+- `DateDao`: insert (with `REPLACE`), delete, dates for a Dial, one date (LiveData and sync), and the count.
+- `DateRep`: `hasDateAssignments` answers `true` / `false` on the main thread. `insert` reports back with `InsertCallbackOutcomes`.
+- `OnArcDatabase`: `DateEntity.class` registered, `version = 7`.
+
 ---
 
-## Step 2.1: Teach Room to store a date ⬜
+## Step 2.1: Teach Room to store a date ✅
 
 **🎯 Goal**
 Room can store `int`, `long`, `String` and `boolean`, but **not** `LocalDate`. A converter translates between the two.
@@ -347,7 +355,7 @@ It builds, and Room doesn't complain "cannot figure out how to save this field."
 
 ---
 
-## Step 2.2: Make `DateEntity` ⬜
+## Step 2.2: Make `DateEntity` ✅
 
 **🎯 Goal**
 A table called `dates` where each row is "this date uses this Dial."
@@ -371,7 +379,7 @@ It builds, using the converter from Step 2.1.
 
 ---
 
-## Step 2.3: Link it to `dials` + index ⬜
+## Step 2.3: Link it to `dials` + index ✅
 
 **🎯 Goal**
 Every date's `dialId` points at a real Dial, with a delete rule that matches the README.
@@ -394,7 +402,7 @@ You can describe what happens to Christmas Day when its Dial gets deleted.
 
 ---
 
-## Step 2.4: Register it in the database ⬜
+## Step 2.4: Register it in the database ✅
 
 **🎯 Goal**
 The same as Step 1.4, for the new table.
@@ -410,7 +418,7 @@ The app launches with no schema or version crash.
 
 ---
 
-## Step 2.5: Write `DateDao` ⬜
+## Step 2.5: Write `DateDao` ✅
 
 **🎯 Goal**
 Everything the app needs to ask the `dates` table.
@@ -438,7 +446,7 @@ It builds, and assigning the same date twice leaves **one** row, not two.
 
 ---
 
-## Step 2.6: Write `DateRep` ⬜
+## Step 2.6: Write `DateRep` ✅
 
 **🎯 Goal**
 The same job as `WeekdayRep`, for dates.
@@ -456,7 +464,7 @@ It builds, and it has no DAO writes outside the executor.
 
 ---
 
-## Step 2.7: The "this Dial is on a date" warning ⬜
+## Step 2.7: The "this Dial is on a date" warning ✅
 
 **🎯 Goal**
 Before the user deletes or edits a Dial, the app finds out whether that Dial is assigned to any dates, so the UI can warn them.
@@ -534,18 +542,23 @@ A Dial on 1 date reports `true`. A Dial on 0 dates reports `false`.
 
 # Phase 3 · 🎁 Default Dial + Tray Presets
 
-**📍 Status:** Steps 3.1–3.4 ⬜
+**📍 Status:** Steps 3.1–3.4 ✅
 
 **The rules (README):**
 - The app ships with **one default Dial** (`isDefault = true`).
 - The Dial editor has a **tray of 8 default arcs**, each with a preset colour and emoji, **1 hour** long.
 - Tray arcs are **presets, not stored arcs**. Placing one creates a brand-new arc.
 
-**New files:** `TrayPreset.java` · `TrayPresets.java` *(in a new `engine/` or `presets/` package)*
+**New files, in `engine/`:** `TrayPreset.java` · `TrayPresets.java`
+
+**On disk now**
+- `TrayPreset`: 4 `final` fields, getters only, plus `createArcEntity(preset, dialId, startMinute)`.
+- `TrayPresets`: Sleep, Gym, Chores, Work, Commute, Shopping, Relationship and Food, all 60 minutes.
+- `OnArcDatabase`: on first launch, inserts a Dial named "Default" (`isDefault = true`), then 7 weekday rows that point at it.
 
 ---
 
-## Step 3.1: Make `TrayPreset` ⬜
+## Step 3.1: Make `TrayPreset` ✅
 
 **🎯 Goal**
 A tiny class that holds **one** tray arc's look: name, emoji, colour, length.
@@ -566,7 +579,7 @@ It builds. You can make one with `new`, but you can't change it afterwards.
 
 ---
 
-## Step 3.2: Make the list of 8 ⬜
+## Step 3.2: Make the list of 8 ✅
 
 **🎯 Goal**
 One place in the code that holds the 8 presets in order.
@@ -592,7 +605,7 @@ Calling the method gives you 8 presets, and trying to add a 9th throws an error.
 
 ---
 
-## Step 3.3: Create the default Dial on first launch ⬜
+## Step 3.3: Create the default Dial on first launch ✅
 
 **🎯 Goal**
 The very first time the database is created, it saves the default Dial and then fills in the 7 weekday rows *(this unblocks Step 1.8)*.
@@ -619,7 +632,7 @@ On a fresh install, there's 1 Dial with `isDefault = true`, and there are 7 week
 
 ---
 
-## Step 3.4: Turn a preset into a real arc ⬜
+## Step 3.4: Turn a preset into a real arc ✅
 
 **🎯 Goal**
 When the user drops a tray preset on the dial, Java builds a brand-new `ArcEntity` from it.
@@ -627,13 +640,13 @@ When the user drops a tray preset on the dial, Java builds a brand-new `ArcEntit
 **🔍 Discover**
 - **Shape:**
   ```
-  [method] makeArc(preset, dialId, startMinute) → ArcEntity
+  [method] createArcEntity(preset, dialId, startMinute) → ArcEntity
        copy name, emoji, colour from the preset
        endMinute = startMinute + preset length
        isDefault = false
   ```
 - **Where it lives:** next to the presets, or in `ArcRep`. Either way it's Java, not Dart.
-- **The new arc isn't saved yet.** It goes through `ArcValidator` *(Phase 4)* first, then `ArcRep.insert`.
+- **The new arc isn't saved yet.** `ArcRep.insert` runs it through `ArcCheck.ArcValidator()` *(Phase 4)* before saving.
 
 **✅ Check**
 A 1-hour preset dropped at minute 540 *(9:00)* gives an arc from 540 to 600.
@@ -686,23 +699,33 @@ A 1-hour preset dropped at minute 540 *(9:00)* gives an arc from 540 to 600.
 
 # Phase 4 · ⏱️ Time Engine
 
-**📍 Status:** Steps 4.1–4.7 ⬜
+**📍 Status:** Steps 4.1–4.8 ✅
 
 **The rules (README):**
 - A **5-minute grid**, fixed in code.
 - Arc edges sit on the grid. An arc is **5 minutes to 24 hours** long. A full day ends at minute **1440**.
 - Arcs **don't overlap** and **never cross midnight**.
-- All the rules are checked in **one place**, `ArcValidator`, before saving.
-- A date assignment beats the weekday Dial.
+- All the rules are checked in **one place**, `ArcCheck.ArcValidator()`, before saving.
+- A date assignment beats the weekday Dial. A weekday with no Dial uses the default Dial.
 
 **New package:** `com.onarc.app.engine`
-**New files:** `TimeGrid.java` · `ArcValidator.java` · `ArcCheck.java` · `WeekDates.java` · `DialPicker.java` · `NowFinder.java`
+**New files:** `TimeGrid.java` · `StatusCodes.java` · `ArcCheck.java` · `WeekDates.java` · `DialPicker.java` · `NowFinder.java` · `TickEngine.java`
 
-> **Fact:** this whole phase is **plain Java**: no Room, no Android. That makes it the easiest code to test, and the most important to get right.
+**On disk now**
+- `TimeGrid`: the 4 constants, `isOnGrid`, `snapToGrid`, `toMinuteOfDay`, and `toLocalTime` *(1440 becomes midnight)*.
+- `StatusCodes`: every result code in the app, as numbers grouped by hundreds *(100 = OK, 2xx = arcs, 3xx = Dials and so on)*.
+- `ArcCheck`: the validator lives here, as `ArcValidator(arc, existingArcs)`. It returns a `StatusCodes` number.
+- `ArcRep`: `insert` and `update` both run the validator and answer through `StatusCallback`, on the main thread.
+- `WeekDates`: `thisWeek(today, weekStartDay)`.
+- `DialPicker`: `getDialIdForDate(date, callback)` checks the date, then the weekday, then the default Dial.
+- `NowFinder`: `findCurrent`, `findNext`, `minutesLeft` and `minutesUntil`. The arcs have to be sorted by start time.
+- `TickEngine`: Step 4.8.
+
+> **Fact:** most of this phase is **plain Java**: no Room, no Android *(`DialPicker` and `TickEngine` are the exceptions)*. That makes it the easiest code to test, and the most important to get right.
 
 ---
 
-## Step 4.1: Make `TimeGrid` ⬜
+## Step 4.1: Make `TimeGrid` ✅
 
 **🎯 Goal**
 One home for the grid numbers, plus small helpers that every other part uses.
@@ -741,42 +764,34 @@ One home for the grid numbers, plus small helpers that every other part uses.
 
 ---
 
-## Step 4.2: Make `ArcCheck` (the validator's answers) ⬜
+## Step 4.2: Make `StatusCodes` (the validator's answers) ✅
 
 **🎯 Goal**
 When an arc fails a rule, the app needs to know **which** rule, so the UI can say why.
 
 **🔍 Discover**
-- **Fact:** an `enum` is a fixed list of named values. It's perfect for "one of these reasons."
-- **The values it needs:**
-  - `OK`
-  - not on the grid
-  - too short
-  - too long
-  - starts before 0 or ends after 1440
-  - ends before it starts *(that's crossing midnight)*
-  - overlaps another arc
-  - blank name
-- **Name them in `ALL_CAPS`.** That's the Java habit for enum values.
+- **What was built:** one class of `public static final int` codes for the whole app, not an `enum`.
+- **The groups:** 1xx success · 2xx arcs · 3xx Dials · 4xx weekdays and dates · 5xx database · 6xx presets, transitions and JSON · 7xx settings, permissions and nudges · 8xx bridge and watch · 9xx catch-all.
+- **A new problem gets a new number in its group.** Never reuse or renumber an old one.
 
 **✅ Check**
-It builds, and `ArcCheck.OK` works from another file.
+`StatusCodes.OK` works from another file.
 
 **🌐 Google**
-- `Java enum basics`
-- `Java enum switch`
+- `Java constants class`
+- `Java static final int`
 
 ---
 
-## Step 4.3: Make `ArcValidator` ⬜
+## Step 4.3: Make `ArcCheck` ✅
 
 **🎯 Goal**
-**One** method that takes an arc and the Dial's other arcs and sends back an `ArcCheck`.
+**One** method that takes an arc and the Dial's other arcs and sends back a status code.
 
 **🔍 Discover**
 - **Shape:**
   ```
-  [static method] check(arc, otherArcsOnThatDial) → ArcCheck
+  [static method] ArcValidator(arc, existingArcs) → int
        rule 1 fails? → return that reason
        rule 2 fails? → return that reason
        ...
@@ -804,20 +819,20 @@ It builds, and `ArcCheck.OK` works from another file.
 
 ---
 
-## Step 4.4: Use the validator before saving ⬜
+## Step 4.4: Use the validator before saving ✅
 
 **🎯 Goal**
-`ArcRep.insert` and `ArcRep.update` refuse anything `ArcValidator` says no to.
+`ArcRep.insert` and `ArcRep.update` refuse anything `ArcCheck.ArcValidator()` says no to.
 
 **🔍 Discover**
 - **The validator needs the Dial's other arcs as a plain `List`**, right now, on the executor. LiveData won't do, because it answers *later*.
 - **Add a DAO method:** the same query as `getArcsForDial` in `DialDao`, but it returns `List<ArcEntity>` instead of `LiveData<...>`. Put it in `ArcDao`.
-- **Where:** inside `executor.execute` in `ArcRep.insert`, **before** the count check.
-- **The callback now needs more than true/false.** Change it, or add a new callback, so it can hand back the `ArcCheck` reason.
-- **`update` gets the same treatment.** Right now it has no callback at all.
+- **Where:** inside `executor.execute` in `ArcRep.insert`, **before** the insert. *(The count check is gone: 5-minute arcs that can't overlap never go past 288.)*
+- **The callback now needs more than true/false.** Change it, or add a new callback, so it can hand back the status code. *(Built as `StatusCallback`.)*
+- **`update` gets the same treatment.**
 
 **✅ Check**
-Inserting an overlapping arc doesn't save it, and the callback tells you `OVERLAPS`.
+Inserting an overlapping arc doesn't save it, and the callback tells you `ARC_OVERLAPS`.
 
 **🌐 Google**
 - `Room query return List vs LiveData`
@@ -826,7 +841,7 @@ Inserting an overlapping arc doesn't save it, and the callback tells you `OVERLA
 
 ---
 
-## Step 4.5: Make `WeekDates` ("this week's" dates) ⬜
+## Step 4.5: Make `WeekDates` ("this week's" dates) ✅
 
 **🎯 Goal**
 Given today and the week start day, get the **7 dates** of this week, in order.
@@ -850,7 +865,7 @@ With the week starting on Monday and today being Wednesday 25 Nov 2026, you get 
 
 ---
 
-## Step 4.6: Make `DialPicker` (which Dial a date gets) ⬜
+## Step 4.6: Make `DialPicker` (which Dial a date gets) ✅
 
 **🎯 Goal**
 For any date, find the Dial it uses. The date assignment comes first, and the weekday's Dial is the fallback.
@@ -858,9 +873,10 @@ For any date, find the Dial it uses. The date assignment comes first, and the we
 **🔍 Discover**
 - **Shape:**
   ```
-  [method] dialIdFor(date) → long
+  [method] getDialIdForDate(date, [callback])
        a date row for this date? → its dialId
        otherwise → the weekday row for date's weekday → its dialId
+       that's empty → the default Dial's dialId
   ```
 - **This one needs the database**, so it runs on the executor, and the answer comes back through a callback or LiveData.
 - **Add plain (non-LiveData) lookups** to `DateDao` and `WeekdayDao`, the same idea as Step 4.4.
@@ -878,7 +894,7 @@ For any date, find the Dial it uses. The date assignment comes first, and the we
 
 ---
 
-## Step 4.7: Make `NowFinder` (current arc, next arc, time left) ⬜
+## Step 4.7: Make `NowFinder` (current arc, next arc, time left) ✅
 
 **🎯 Goal**
 Given a Dial's arcs and the current minute, find what's happening now, what's next, and how long until each.
@@ -906,6 +922,25 @@ With arcs at 9–10 and 11–12:
 - `Java find first in list loop`
 - `Java return null vs Optional`
 - `java.util.Optional basics`
+
+---
+
+## Step 4.8: Make `TickEngine` (the clock) ✅
+
+**🎯 Goal**
+Something that says "time moved" on its own, so the "now" hand and the current arc stay right.
+
+**🔍 Discover**
+- **What was built:** `TickEngine(intervalMs, listener)` with `start()` and `stop()`.
+- **It calls the listener:** `onTick(nowMinute, today)` on every tick, and `onDateChanged(newDate)` when the day rolls over.
+- **Fact:** it uses the phone's own time zone, not the one saved in `Settings`.
+
+**✅ Check**
+After `start()`, `onTick` fires right away and then again every `intervalMs`. After `stop()`, it goes quiet.
+
+**🌐 Google**
+- `Android Handler postDelayed`
+- `Android Handler removeCallbacks`
 
 ---
 
@@ -1059,7 +1094,7 @@ Marking the same arc "done" twice on the same day leaves one row.
   [method] skip(date, arcId, [callback])
   [method] extend(date, arcId, minutes, [callback])
   ```
-- **`extend` uses `ArcValidator`** if 5.1 said "refuse" when it runs into the next arc.
+- **`extend` uses `ArcCheck.ArcValidator()`** if 5.1 said "refuse" when it runs into the next arc.
 - **The minutes have to stay on the grid:** use `TimeGrid`.
 
 **✅ Check**
@@ -1252,55 +1287,60 @@ Export, uninstall, reinstall, import, and everything's back.
 
 # Phase 7 · ⚙️ Settings
 
-**📍 Status:** Steps 7.1–7.2 ⬜
+**📍 Status:** Steps 7.1–7.4 ✅ · `AppInfo` still has placeholder text
 
-**The rule (README):** the user picks **which day the week starts on**.
+**The rule (README):** one settings screen holds the app-wide settings, the time and date formats, the nudge settings and the app info. *(The screen itself is Step 10.9.)*
 
-**New file:** `SettingsRep.java`
+**Files:** `Settings.java` · `NudgeSettings.java` · `SettingsRep.java` · `AppInfo.java` in `data/`, and `TimeDateFormat.java` in `engine/`
 
 ---
 
-## Step 7.1: Pick where settings live ⬜
+## Step 7.1: Pick where settings live ✅
 
 **🎯 Goal**
 Choose the storage for small "key → value" settings.
 
-**🔍 Discover**
-
-| Option | Notes |
-|---|---|
-| `SharedPreferences` | Built in, plain Java, simple |
-| DataStore | Newer, but built around Kotlin coroutines *(awkward from Java)* |
-| A Room table | Works, but it's heavy for 1–3 values |
-
-**✅ Check**
-Pick one and write it in the README.
-
-**🌐 Google**
-- `SharedPreferences vs DataStore`
-- `SharedPreferences Java example`
+**On disk now**
+`SharedPreferences`. It's plain Java and needs no database version bump. DataStore is built around Kotlin, and a Room table is heavy for this.
 
 ---
 
-## Step 7.2: Write `SettingsRep` ⬜
+## Step 7.2: `Settings`, `NudgeSettings` and `SettingsRep` ✅
 
 **🎯 Goal**
-Get and set the week start day *(and later, anything else)*.
+Hold every setting, and get and save them in one place.
 
-**🔍 Discover**
-- **Copy the Rep shape:** a constructor that takes a `Context`.
-- **Store the week start as an `int` 1–7**, the same numbering as your weekday table.
-- **The default is Monday** *(or your call)* when nothing's saved yet.
-- **Fact:** `SharedPreferences` writes with `.edit()...apply()`. `apply` saves in the background.
-- **Fact:** a constant for the key name stops typos.
+**On disk now**
+- `Settings`: 10 fields with getters and setters *(12/24-hour, AM/PM, date format, week start, week numbers, time zone, sounds, haptics, app lock, font style)*.
+- `NudgeSettings`: 6 fields *(master switch, sound, vibration, lead time, vibration pattern, sound choice)*.
+- `SettingsRep`: `getSettings()`, `getNudgeSettings()`, and one save method per setting. A bad value isn't saved, and a 70x status code comes back.
+- **Saved but not used yet:** nothing reads these settings yet. App lock has no lock, and nudges wait for Phase 11.
 
 **✅ Check**
-Set Sunday, restart the app, and it's still Sunday.
+Save Sunday, restart the app, and it's still Sunday.
 
-**🌐 Google**
-- `SharedPreferences getInt default value`
-- `SharedPreferences apply vs commit`
-- `OnSharedPreferenceChangeListener`
+---
+
+## Step 7.3: `TimeDateFormat` ✅
+
+**🎯 Goal**
+Turn minutes and dates into the text the user picked.
+
+**On disk now**
+- `formatMinute(540, settings)` gives "9:00 AM", "9:00" or "09:00". Minute 1440 shows as midnight.
+- `formatDate(date, settings)` gives 12/26/2026, 26/12/2026, 2026-12-26 or Dec 26, 2026.
+
+---
+
+## Step 7.4: `AppInfo` ✅ *(placeholders)*
+
+**🎯 Goal**
+Everything the settings screen needs for About Me, contact, feedback, privacy policy and app version.
+
+**On disk now**
+- `getVersionName(context)` reads the real version from the installed app.
+- `contactIntent()`, `feedbackIntent(context)` and `privacyPolicyIntent()` build the "open this" actions.
+- **Still to do:** swap in the real About Me text, 2 emails and privacy policy link.
 
 ---
 
@@ -1313,12 +1353,18 @@ Set Sunday, restart the app, and it's still Sunday.
 - `apply` vs `commit`
 - Change listener
 - Constants for keys
+- `Intent`
+- Date and time patterns
 
 ### Imports
 
 - `android.content.Context`
 - `android.content.SharedPreferences`
-- `java.time.DayOfWeek`
+- `android.content.Intent`
+- `android.content.pm.PackageManager`
+- `android.net.Uri`
+- `java.time.ZoneId`
+- `java.time.format.DateTimeFormatter`
 
 ---
 ---
@@ -1435,7 +1481,7 @@ One Dart file describes every message between Dart and Java. Pigeon writes the J
   | **`@FlutterApi`** | Java **calls** Dart | "something changed" |
 
 - **Fact:** your Reps answer *later* (executor + callback), so mark those methods **`@async`**.
-- **Fact:** the `ArcCheck` enum can cross the bridge as an `enum` in the Pigeon file too.
+- **Fact:** `StatusCodes` are plain `int`s, so they cross the bridge as they are.
 - **Fact:** a config block at the top of the file says where the generated Java goes (and which package), and where the Dart goes.
 - **Run it** with the `dart run pigeon --input ...` command.
 
@@ -1568,7 +1614,7 @@ A Flutter screen that shows today's Dial's arcs: time, emoji, name, colour.
 **🔍 Discover**
 - **Fact:** `ListView.builder` draws a scrolling list from a list of items.
 - **Fact:** `ListTile` gives you leading / title / subtitle slots, which is enough for "emoji · name · 9:00–10:00."
-- **Times come from Java:** ask Java for the display text, or convert minutes in one tiny Dart formatting helper. *(Formatting isn't a rule, but the 1440 = midnight meaning is.)*
+- **Times come from Java:** ask Java for the display text. `TimeDateFormat` already follows the user's settings and knows 1440 = midnight.
 
 **✅ Check**
 The default Dial's arcs show up in start-time order.
@@ -1585,10 +1631,10 @@ The default Dial's arcs show up in start-time order.
 Change arcs from the screen, with every rule checked in Java.
 
 **🔍 Discover**
-- **Add:** pick a tray preset + a start time → Java's `makeArc` → `insert`.
+- **Add:** pick a tray preset + a start time → Java's `createArcEntity` → `insert`.
 - **Edit:** a simple form *(name, start, end)* → `update`.
 - **Delete:** swipe or a button → `delete`.
-- **When Java says no** (an `ArcCheck` reason), show it in a `SnackBar`.
+- **When Java says no** (any status code that isn't `OK`), show it in a `SnackBar`.
 
 **✅ Check**
 Adding an overlapping arc shows "overlaps" and saves nothing.
@@ -1747,7 +1793,7 @@ Grab an arc's edge and drag it, snapping in 5-minute steps, with live clash feed
 **🔍 Discover**
 - **Fact:** `onPanStart` / `onPanUpdate` / `onPanEnd` track a drag.
 - **Snapping is a rule**, and `TimeGrid` has it. Ask Java, or have Java send the step size once and only use it for drawing.
-- **Live clash colour:** ask `ArcValidator` (through Pigeon) while dragging. A clash turns the slice a warning colour.
+- **Live clash colour:** ask `ArcCheck.ArcValidator()` (through Pigeon) while dragging. A clash turns the slice a warning colour.
 - **Save on release** (`onPanEnd`), not on every move.
 
 **✅ Check**
@@ -1765,12 +1811,12 @@ Dragging 10:00 to 10:07 lands on 10:05, and dragging into the next arc shows a c
 **🎯 Goal**
 The tray of 8 presets sits under the dial. Drag one onto the dial and it becomes a new arc.
 
-**⏸️ Blocked** on Steps 3.2, 3.4, 10.4.
+**⏸️ Blocked** on Step 10.4.
 
 **🔍 Discover**
 - **Fact:** Flutter has `Draggable` (the thing you pick up) and `DragTarget` (where it lands).
 - **The drop spot → a start minute** uses the same maths as 10.4.
-- **Then Java:** `makeArc` → `ArcValidator` → `insert` → open the edit screen.
+- **Then Java:** `createArcEntity` → `insert` *(it runs the validator)* → open the edit screen.
 
 **✅ Check**
 Dropping the "Work" preset at 9 o'clock makes a 9–10 Work arc and opens its editor.
@@ -1790,7 +1836,7 @@ Edit an arc's name, emoji, colour, times and notes.
 
 **🔍 Discover**
 - **Fields on `ArcEntity`:** `name`, `emoji`, `notes`, `startMinute`, `endMinute`, `color` *(the nudge fields wait for Phase 11)*.
-- **Save → `update` → show any `ArcCheck` reason.**
+- **Save → `update` → show the reason for any status code that isn't `OK`.**
 - **Times step by 5:** a picker that only offers grid times.
 
 **✅ Check**
@@ -1809,7 +1855,7 @@ Renaming an arc to blank is refused with "blank name."
 - **Week strip:** 7 days left to right from the week start day, each showing its Dial.
 - **Catalog:** every Dial, so you can make a new one, rename one or delete one.
 
-**⏸️ Blocked** on Phases 1, 2, 4, 7.
+**⏸️ Blocked** on Phase 8 *(the Java side is done)*.
 
 **🔍 Discover**
 - **Week strip dates:** `WeekDates` *(Step 4.5)*.
@@ -1831,10 +1877,10 @@ Assigning a Dial to next Friday's date shows it on Friday instead of Friday's us
 ## Step 10.9: Settings + onboarding screens ⏸️
 
 **🎯 Goal**
-- **Settings:** the week start day *(plus 12/24 if 10.1 made it a setting)*.
+- **Settings:** everything in `Settings`, `NudgeSettings` and `AppInfo` *(Phase 7)*.
 - **Onboarding:** a short first-launch intro that ends on the default Dial.
 
-**⏸️ Blocked** on Phase 7.
+**⏸️ Blocked** on Phase 8 *(the Java side is done)*.
 
 **🔍 Discover**
 - **Settings reads and writes go through `SettingsRep`** via Pigeon.
@@ -1924,6 +1970,8 @@ With TalkBack on, swiping across the dial reads each arc.
 **The rules (README):** "coming up" and "switch now" nudges, exact alarms, surviving reboots, Done / +5 min / Skip buttons. The watch is just **another place a nudge gets delivered**.
 
 **Fields already on `ArcEntity`:** `nudgeEnabled` · `nudgeMinutesBefore` · `nudgeVibrate` · `nudgeSound`
+**Global settings:** `NudgeSettings` *(Phase 7)*. A global "off" beats an arc's own "on".
+**Vibration patterns:** Android's built-in effects need API 29 and minSdk is 26, so older phones get a basic buzz.
 
 ---
 
@@ -2401,6 +2449,7 @@ README: **"Still to work out."** Pick the behaviour before the manual checks.
 **🔍 Discover**
 - **Fact:** on the spring-forward day the clock jumps from 2:00 to 3:00, so that day has **23 hours**. On the fall-back day, it has **25**.
 - **Fact:** your arcs store **wall-clock minutes** *(540 = 9:00)*, not moments in time.
+- **Fact:** the user's time zone gets saved in `Settings`, but nothing uses it yet. This decision says what it does.
 
 | Question | Option A | Option B |
 |---|---|---|

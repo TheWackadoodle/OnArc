@@ -31,7 +31,7 @@ Open the project in Android Studio and run the `app` configuration on a device o
 - An arc is **5 minutes to 24 hours** long. A full-day arc ends at minute 1440 (midnight).
 - **Arcs don't overlap.**
 - **Arcs never cross midnight.** Each Dial is one self-contained 24-hour day.
-- All of these rules are checked in one place (`ArcValidator`) before anything is saved.
+- All of these rules are checked in one place (`ArcCheck.ArcValidator()`) before anything is saved. It hands back a number from `StatusCodes`, so the app can say which rule failed.
 
 ## The tray
 
@@ -42,7 +42,7 @@ Open the project in Android Studio and run the `app` configuration on a device o
 ## Weekdays and dates
 
 - The user picks **which day the week starts on**. The Dials screen shows the weekdays left to right, starting with that day.
-- **Each weekday has a Dial assigned.** A Dial can be on 0–7 weekdays, in any combination. Deleting a Dial assigned to a weekday warns the user; if confirmed, the weekday row survives with `dialId = null` (`ForeignKey.SET_NULL`) until reassigned.
+- **Each weekday has a Dial assigned.** A Dial can be on 0–7 weekdays, in any combination. Deleting a Dial assigned to a weekday warns the user; if confirmed, the weekday row survives with `dialId = null` (`ForeignKey.SET_NULL`) until reassigned. Until then, that weekday uses the default Dial.
 - **Dates aren't stored for weekdays.** The app works out which dates are in "this week" on the fly. Days that have already passed stay on screen until the week ends.
 - A Dial can be **assigned to a specific date ahead of time** (e.g. a family gathering). A date assignment **always beats** that date's weekday Dial. This is the ADHD accommodation: when you know a weird day is coming, set it up right then.
 - The user gets **warned before deleting or editing a Dial that's assigned to a date**, so they don't wipe it by accident.
@@ -52,7 +52,8 @@ Open the project in Android Studio and run the `app` configuration on a device o
 
 - **99 Dials** total.
 - **288 arcs per Dial** (the most that fit in 24 hours at 5 minutes each).
-- Both are checked in the Reps before saving: `DialRep.insert` counts the Dials, and `ArcRep.insert` counts that Dial's arcs. Each one reports back through `InsertCallback` (`true` = saved, `false` = at the limit).
+- `DialRep.insert` counts the Dials before saving and reports back through `InsertCallback` (`true` = saved, `false` = not saved).
+- The arc limit doesn't need a count. Arcs are at least 5 minutes long and can't overlap, so a 289th arc never fits.
 
 ## IDs
 
@@ -63,10 +64,20 @@ Open the project in Android Studio and run the `app` configuration on a device o
 - **IDs are never reused.** A deleted ID stays retired. This is fine, because the limits count rows, not ID numbers.
 - (The old custom format, `DU04` / `AU04045`, is retired.)
 
+## Settings
+
+- There's **one settings screen**. It holds the app-wide settings, the time and date formats, the nudge settings, and the app info.
+- **Settings are saved in `SharedPreferences`**, not in a Room table. A new table means a database version bump, and that wipes saved data.
+- **Everything goes through `SettingsRep`.** It checks each value before saving and hands back a status code. Anything not saved yet uses its default.
+- **App settings (`Settings`):** 12/24-hour time, AM/PM, date format, week start day, week numbers, time zone, sounds, haptics, app lock and font style.
+- **Nudge settings (`NudgeSettings`):** a master switch, sound, vibration, lead time (0–60 minutes, 5 by default), vibration pattern and sound choice. When nudges get built, a global "off" beats an arc's own "on".
+- **Vibration patterns** are Android's built-in effects. Those need Android 10, so older phones get a basic buzz. **Sounds** come from the phone, and OnArc ships none.
+- **App info (`AppInfo`):** About Me, contact, feedback, privacy policy and app version.
+
 ## Shelved for now
 
 - **Tags** on Dials (user-only labels for filtering).
-- **Nudges** (reminders and alarms). The fields stay on `ArcEntity`, but the feature isn't part of the first draft.
+- **Nudges** (reminders and alarms). The fields stay on `ArcEntity` and the nudge settings get saved, but the feature isn't part of the first draft.
 
 ---
 
@@ -116,24 +127,25 @@ OnArc/
 - [x] `DialEntity`
 - [x] Foreign key on `ArcEntity.dialId` (delete a Dial → its arcs go too)
 - [x] ID system (see **IDs** above)
-- [x] Weekday assignments (7 rows: weekday → Dial; starting rows wait for the default Dial)
-- [ ] Date assignments
-- [ ] The shipped default Dial, and the 8 tray presets
-- [ ] Time engine: the 5-minute grid, "this week's" dates, `ArcValidator`, which Dial a date gets (date assignment first, else the weekday's), current arc, next arc
+- [x] Weekday assignments (7 rows: weekday → Dial, filled in on first launch)
+- [x] Date assignments
+- [x] The shipped default Dial, and the 8 tray presets
+- [x] Time engine: the 5-minute grid, "this week's" dates, the arc rules, which Dial a date gets (date assignment first, then the weekday's, then the default), current arc, next arc, and a ticking clock
 - [ ] Transitions: what happens when an arc is completed, skipped or extended
 - [ ] JSON serialization (used later for backups and for the watch)
 - [ ] **Unit tests for all of it**
 
-Still to work out: DST changes and timezone travel.
+Still to work out: DST changes and timezone travel. The time zone setting gets saved, but `TickEngine` still uses the phone's own.
 
 ## 3. Storage (phone)
 
 - [x] **Room** database for arcs and Dials.
-- [x] A repository layer (`ArcRep`, `DialRep`, `WeekdayRep`). The UI never touches the database directly.
+- [x] A repository layer (`ArcRep`, `DialRep`, `WeekdayRep`, `DateRep`, `SettingsRep`). The UI never touches the database directly.
 - [x] Room table for weekday assignments (`weekdays`).
-- [ ] Room table for date assignments.
+- [x] Room table for date assignments (`dates`).
 - [ ] `LiveData` on the Java side, a state holder (Provider or Riverpod) on the Flutter side, with Pigeon carrying data and "something changed" signals between them.
-- [ ] Settings (week start day) in `SharedPreferences` or DataStore.
+- [x] Settings in `SharedPreferences`.
+- [ ] The real About Me text, emails and privacy policy link in `AppInfo` (placeholders for now).
 
 ## 4. Ugly test screen
 
@@ -176,7 +188,7 @@ Still to work out: DST changes and timezone travel.
 
 ## 9. Testing (ongoing, not only at the end)
 
-- [ ] Unit tests for the Java backbone (ID system, time engine).
+- [ ] Unit tests for the Java backbone (time engine, settings).
 - [ ] Room/DAO tests.
 - [ ] Flutter widget and integration tests for the UI.
 - [ ] Manual checklist:

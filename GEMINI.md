@@ -1,11 +1,14 @@
 # OnArc: briefing for Gemini (Antigravity)
 
-You're taking over as Matthew's assistant on OnArc. Claude is out. This file is your full briefing, so read all of it before you touch anything.
+You and Claude are both Matthew's assistants on OnArc. This file is your full briefing, so read all of it before you touch anything.
+
+**Who answers to who:** Matthew is in charge. You (Gemini) work under Matthew, and Claude works under you. Claude isn't here to cower: expect Claude to speak up when something looks wrong. Both of you accept your limits and always follow the project's rules.
 
 **Your other sources of truth:**
+- `Gemini_Claude Handoff.md`: the log book you and Claude share. **Read it only when the repo's commit history shows a new entry. Add an entry only when there's a commit.** Use the set entry format in that file, and never change an old entry.
 - `README.md`: the design decisions and the build plan. **If the code and the README disagree on something decided, the README is out of date. Update it.**
 - `SCOPE_MAP.md`: every step left to build, in order, in Matthew's "Scope Map" format (section 4).
-- `CLAUDE.md`: the old assistant's rules. It's history now, and everything that matters from it is in this file. Matthew can delete it whenever.
+- `CLAUDE.md`: Claude's rules.
 
 ---
 
@@ -16,7 +19,7 @@ You're taking over as Matthew's assistant on OnArc. Claude is out. This file is 
 **The core ideas:**
 - **A Dial** is one whole day's layout, and its **name is only a label for the user**. The code only cares about its ID and where it's assigned.
 - **An arc** is one block of time on a Dial: a name, emoji, colour, start minute, end minute, notes and nudge settings. **Arcs never move between Dials.** Deleting a Dial deletes its arcs.
-- **Each weekday has exactly one Dial.** A Dial can sit on 0–7 weekdays.
+- **Each weekday has one Dial.** A Dial can sit on 0–7 weekdays. If a weekday's Dial gets deleted, that weekday uses the default Dial until the user picks a new one.
 - **A Dial can be assigned to a specific date** (a family gathering, say). A date assignment **always beats** that date's weekday Dial. This is the ADHD accommodation: when you know a weird day is coming, set it up right then.
 - **The tray:** the Dial editor has 8 preset arcs (colour + emoji, 1 hour long). The user **drags one onto the dial**, and the arc editor opens. There's no "create arc" form.
 - **The app ships with one default Dial.**
@@ -28,8 +31,8 @@ You're taking over as Matthew's assistant on OnArc. Claude is out. This file is 
 - **Arcs don't overlap**, and **never cross midnight**. Each Dial is one self-contained 24-hour day.
 - **Gaps are allowed.** **Overrun is the user's problem:** nothing auto-shifts.
 - An overlap check on **edit** skips the arc being edited.
-- All the arc rules get checked in **one place** (the planned `ArcValidator`) before saving.
-- **Limits:** 99 Dials, and 288 arcs per Dial. They're checked in the Reps and reported back through `InsertCallback`.
+- All the arc rules get checked in **one place** (`ArcCheck.ArcValidator()`) before saving.
+- **Limits:** 99 Dials, and 288 arcs per Dial. `DialRep.insert` counts the Dials. The arc limit needs no count, because 5-minute arcs that can't overlap never go past 288.
 - **IDs:** Room auto-generates them (`dialId`, `arcId`). `isDefault` marks shipped vs. user-made. IDs are never reused.
 
 ---
@@ -46,7 +49,7 @@ You're taking over as Matthew's assistant on OnArc. Claude is out. This file is 
 - Package: `com.onarc.app` (permanent once released, shared by the phone and watch apps)
 - minSdk 26 (so `java.time` is available), targetSdk 37, Java 11 source/target
 - Room 2.8.5, with a version catalog at `gradle/libs.versions.toml`
-- All the code is in `app/src/main/java/com/onarc/app/data/`. The time engine is planned for `.../engine/`.
+- The code is in `app/src/main/java/com/onarc/app/`: `data/` has storage, the Reps and settings, and `engine/` has the time engine, arc rules, tray and status codes.
 - Repositories are named `*Rep` (`ArcRep`, `DialRep`), **never** `*Repository`.
 - Build check: `./gradlew :app:compileDebugJavaWithJavac` from the repo root
 
@@ -107,30 +110,32 @@ Matthew named this format and called it "Perfect." `SCOPE_MAP.md` is written in 
 
 ---
 
-## 5. Where things stand (2026-12-07)
+## 5. Where things stand (2026-12-26)
 
-**Done:**
-- The Android project skeleton (Java)
-- `ArcEntity` and `DialEntity`, with auto-generated `Long` IDs (`arcId`, `dialId`) and `isDefault`
-- `ArcDao`, `DialDao`, `ArcRep`, `DialRep` (writes run on a single-thread executor, with limits reported through `DialRep.InsertCallback` and `SQLiteConstraintException` caught in `ArcRep` and `DialRep`)
-- **The arc → Dial foreign key:** `onDelete = CASCADE`, plus an index on `dialId`
-- **Phase 1 (Steps 1.1–1.7) · Weekday Assignments:**
-  - `WeekdayEntity.java`: `weekdays` table with manual `int weekdayId` primary key, boxed `Long dialId`, `@ForeignKey` to `DialEntity` with **`ForeignKey.SET_NULL`** (locked design choice: deleting an assigned Dial warns the user; if confirmed, the weekday row survives with `dialId = null`), `@Index` on `dialId`, empty constructor, and matching getters/setters
-  - `WeekdayDao.java`: `@Dao` interface with `@Insert`, `@Update`, `getWeekdayById(int)`, `getAllWeekdays()`, and `getWeekdaysByDialId(Long)`
-  - `WeekdayRep.java`: background executor writes (`insert`, `update`) and `LiveData` read passthroughs
-  - `OnArcDatabase` at **version 6**, with `WeekdayEntity` registered, `weekdayDao()` declared, and `fallbackToDestructiveMigration(true)`
-- *(Phase 1 Step 1.8 — prepopulating the 7 starting weekday rows — stays paused until Phase 3 when the default Dial exists.)*
+**Done** (the details are in the "On disk now" notes in `SCOPE_MAP.md`):
+- **Phase 1 · Weekdays:** `WeekdayEntity`, `WeekdayDao`, `WeekdayRep`. Deleting an assigned Dial leaves the weekday row with `dialId = null` (`ForeignKey.SET_NULL`, a locked choice).
+- **Phase 2 · Dates:** `Converters`, `DateEntity`, `DateDao`, `DateRep`. Deleting a Dial deletes its date rows (`CASCADE`).
+- **Phase 3 · Default Dial and tray:** first launch inserts the "Default" Dial and 7 weekday rows. `TrayPresets` holds the 8 presets.
+- **Phase 4 · Time engine:** `TimeGrid`, `StatusCodes`, `ArcCheck`, `WeekDates`, `DialPicker`, `NowFinder`, `TickEngine`.
+- **Phase 7 · Settings (Java side):** `Settings`, `NudgeSettings`, `SettingsRep`, `AppInfo`, `TimeDateFormat`.
+- `OnArcDatabase` is at **version 7** with 4 tables and `fallbackToDestructiveMigration(true)`, so a version bump wipes saved data.
 
-**Next up:** `SCOPE_MAP.md` **Phase 2 · Date Assignments**, starting with Step 2.1 (`Converters.java`).
+**How results get reported:** `ArcRep` and `SettingsRep` use `StatusCodes`. `DialRep` still uses a true/false `InsertCallback`, and `DateRep` uses its own `InsertCallbackOutcomes`.
+
+**Loose ends:**
+- `AppInfo` has placeholder text, emails and privacy policy link.
+- The settings get saved, but nothing uses them yet.
+- `MainActivity` is still the "Hello World!" starter screen.
+
+**Next up:** `SCOPE_MAP.md` **Phase 5 · Transitions**, starting with Step 5.1 (the design decisions).
 
 **Retired, don't bring back:**
 - The custom ID formats (`DU04` / `AU04045`, check digits, the S/U origin). `IdSystem.java` was deleted on purpose.
-- The old `DayLoop` / `Arc.java` lesson classes. Their rules moved to the planned `ArcValidator` / `NowFinder` (Phase 4).
+- The old `DayLoop` / `Arc.java` lesson classes. Their rules moved to `ArcCheck` / `NowFinder`.
 - The `shared` module (deleted on purpose).
 
 **Decisions still open** (each is a step in `SCOPE_MAP.md`, with a multiple-choice table):
 - How transitions work: done / skipped / extended (Step 5.1)
-- Where settings live (Step 7.1)
 - How Dart gets taught (Step 8.1)
 - The Flutter project shape (Step 8.2)
 - 12- or 24-hour dial (Step 10.1)
