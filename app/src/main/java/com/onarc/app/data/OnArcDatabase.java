@@ -7,6 +7,7 @@ import androidx.room.Room;
 import androidx.room.RoomDatabase;
 import androidx.room.TypeConverters;
 import androidx.sqlite.db.SupportSQLiteDatabase;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 
@@ -24,7 +25,18 @@ public abstract class OnArcDatabase extends RoomDatabase {
                               @Override
                               public void onCreate(@NonNull SupportSQLiteDatabase db) {
                                    super.onCreate(db);
-                                   Executors.newSingleThreadExecutor().execute(() -> {
+                                   seedDefaults();
+                              }
+
+                              @Override
+                              public void onDestructiveMigration(@NonNull SupportSQLiteDatabase db) {
+                                   super.onDestructiveMigration(db);
+                                   seedDefaults();
+                              }
+
+                              private void seedDefaults() {
+                                   ExecutorService seedExecutor = Executors.newSingleThreadExecutor();
+                                   seedExecutor.execute(() -> {
                                         DialEntity defaultDial = new DialEntity();
                                         defaultDial.setName("Default");
                                         defaultDial.setDefault(true);
@@ -37,6 +49,7 @@ public abstract class OnArcDatabase extends RoomDatabase {
                                              instance.weekdayDao().insert(weekday);
                                         }
                                    });
+                                   seedExecutor.shutdown();
                               }
                          })
                          .build();

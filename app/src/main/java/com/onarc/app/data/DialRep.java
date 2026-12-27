@@ -6,15 +6,25 @@ import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import android.database.sqlite.SQLiteConstraintException;
+import android.os.Handler;
+import android.os.Looper;
 
 public class DialRep {
 
      private final ExecutorService executor =
                Executors.newSingleThreadExecutor();
+     private final Handler mainHandler =
+               new Handler(Looper.getMainLooper());
      private final DialDao dialDao;
 
      public DialRep(Context context) {
           dialDao = OnArcDatabase.getInstance(context).dialDao();
+     }
+
+     private void postResult(InsertCallback callback, boolean saved) {
+          if (callback != null) {
+               mainHandler.post(() -> callback.done(saved));
+          }
      }
 
      public LiveData<List<DialEntity>> getAllDials() {
@@ -43,18 +53,12 @@ public class DialRep {
                if (avalDials < 99) {
                     try {
                          dialDao.insert(dial);
-                         if (callback != null) {
-                              callback.done(true);
-                         }
+                         postResult(callback, true);
                     } catch (SQLiteConstraintException e) {
-                         if (callback != null) {
-                              callback.done(false);
-                         }
+                         postResult(callback, false);
                     }
                } else {
-                    if (callback != null) {
-                         callback.done(false);
-                    }
+                    postResult(callback, false);
                }
           });
      }

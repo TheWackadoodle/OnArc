@@ -52,7 +52,7 @@ public class ArcEntity {
         return arcId;
     }
 
-    public void setArcId(long arcId) {
+    public void setArcId(Long arcId) {
         this.arcId = arcId;
     }
 
@@ -60,7 +60,7 @@ public class ArcEntity {
         return dialId;
     }
 
-    public void setDialId(long dialId) {
+    public void setDialId(Long dialId) {
         this.dialId = dialId;
     }
 

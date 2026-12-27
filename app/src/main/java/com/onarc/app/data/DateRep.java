@@ -4,7 +4,6 @@ import android.content.Context;
 import android.database.sqlite.SQLiteConstraintException;
 import androidx.lifecycle.LiveData;
 import java.time.LocalDate;
-import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -42,11 +41,10 @@ public class DateRep {
           });
      }
 
-     private enum InsertCallbackOutcomes {
+     public enum InsertCallbackOutcomes {
           SUCCESS,
           FAILURE,
-          INVALID_DATE,
-          DUPLICATE,
+          INVALID_DIAL,
           MISSING_DATA,
           UNKNOWN
      }
@@ -68,10 +66,8 @@ public class DateRep {
                     try {
                          dateDao.insert(date);
                          outcome = InsertCallbackOutcomes.SUCCESS;
-                    } catch (DateTimeParseException e) {
-                         outcome = InsertCallbackOutcomes.INVALID_DATE;
                     } catch (SQLiteConstraintException e) {
-                         outcome = InsertCallbackOutcomes.DUPLICATE;
+                         outcome = InsertCallbackOutcomes.INVALID_DIAL;
                     } catch (android.database.sqlite.SQLiteException e) {
                          outcome = InsertCallbackOutcomes.FAILURE;
                     } catch (Exception e) {
