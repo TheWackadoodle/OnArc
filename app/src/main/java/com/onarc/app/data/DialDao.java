@@ -41,4 +41,7 @@ public interface DialDao {
      // Counts total Dials to enforce the 99 Dial limit before inserting.
      @Query("SELECT COUNT(dialId) FROM dials")
      int getDialCount();
+
+     @Query("SELECT * FROM dials WHERE isDefault = 1 LIMIT 1")
+     DialEntity getDefaultDialSync();
 }

@@ -8,7 +8,6 @@ public final class NowFinder {
      private NowFinder() {
      }
 
-     // Returns the arc happening right now, or null if you're in a gap.
      public static ArcEntity findCurrent(List<ArcEntity> arcs, int nowMinute) {
           if (arcs == null) {
                return null;
@@ -21,7 +20,6 @@ public final class NowFinder {
           return null;
      }
 
-     // Returns the next upcoming arc (assumes arcs are sorted by startMinute ASC), or null if none left today.
      public static ArcEntity findNext(List<ArcEntity> arcs, int nowMinute) {
           if (arcs == null) {
                return null;

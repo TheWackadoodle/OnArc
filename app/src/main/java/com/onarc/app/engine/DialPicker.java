@@ -5,6 +5,8 @@ import android.os.Handler;
 import android.os.Looper;
 import com.onarc.app.data.DateDao;
 import com.onarc.app.data.DateEntity;
+import com.onarc.app.data.DialDao;
+import com.onarc.app.data.DialEntity;
 import com.onarc.app.data.OnArcDatabase;
 import com.onarc.app.data.WeekdayDao;
 import com.onarc.app.data.WeekdayEntity;
@@ -20,6 +22,7 @@ public class DialPicker {
                new Handler(Looper.getMainLooper());
      private final DateDao dateDao;
      private final WeekdayDao weekdayDao;
+     private final DialDao dialDao;
 
      public interface DialCallback {
           void onResult(Long dialId);
@@ -29,6 +32,7 @@ public class DialPicker {
           OnArcDatabase db = OnArcDatabase.getInstance(context);
           dateDao = db.dateDao();
           weekdayDao = db.weekdayDao();
+          dialDao = db.dialDao();
      }
 
      private void postResult(DialCallback callback, Long dialId) {
@@ -53,6 +57,12 @@ public class DialPicker {
                int weekdayId = date.getDayOfWeek().getValue();
                WeekdayEntity weekdayRow = weekdayDao.getWeekdayByIdSync(weekdayId);
                Long dialId = (weekdayRow != null) ? weekdayRow.getDialId() : null;
+               if (dialId == null) {
+                    DialEntity defaultDial = dialDao.getDefaultDialSync();
+                    if (defaultDial != null) {
+                         dialId = defaultDial.getDialId();
+                    }
+               }
                postResult(callback, dialId);
           });
      }

@@ -30,4 +30,7 @@ public interface WeekdayDao {
 
      @Query("SELECT * FROM weekdays WHERE weekdayId = :weekdayId LIMIT 1")
      WeekdayEntity getWeekdayByIdSync(int weekdayId);
+
+     @Query("UPDATE weekdays SET dialId = :dialId WHERE dialId IS NULL")
+     void updateUnassignedWeekdays(Long dialId);
 }
