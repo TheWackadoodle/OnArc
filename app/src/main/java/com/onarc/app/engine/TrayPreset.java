@@ -38,7 +38,7 @@ public class TrayPreset {
           arc.setEmoji(preset.getEmoji());
           arc.setColor(preset.getColor());
           arc.setStartMinute(startMinute);
-          arc.setEndMinute(startMinute + preset.getDurationMinutes());
+          arc.setEndMinute(Math.min(startMinute + preset.getDurationMinutes(), TimeGrid.MINUTES_IN_DAY));
           arc.setDefault(false);
           return arc;
      }

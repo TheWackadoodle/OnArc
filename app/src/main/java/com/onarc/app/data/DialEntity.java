@@ -24,7 +24,7 @@ public class DialEntity {
         return dialId;
     }
 
-    public void setDialId(long dialId) {
+    public void setDialId(Long dialId) {
         this.dialId = dialId;
     }
 

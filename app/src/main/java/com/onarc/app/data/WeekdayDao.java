@@ -17,15 +17,15 @@ public interface WeekdayDao {
      void update(WeekdayEntity weekday);
 
      // Fetches the Dial assignment for a specific day of the week (1=Mon ... 7=Sun).
-     @Query("SELECT  * FROM weekdays WHERE weekdayId = :weekdayId LIMIT 1")
+     @Query("SELECT * FROM weekdays WHERE weekdayId = :weekdayId LIMIT 1")
      LiveData<WeekdayEntity> getWeekdayById(int weekdayId);
 
      // Returns all 7 weekday assignments for the weekly overview.
-     @Query("SELECT  * FROM weekdays")
+     @Query("SELECT * FROM weekdays")
      LiveData<List<WeekdayEntity>> getAllWeekdays();
 
      // Fetches all weekdays currently assigned to a specific Dial.
-     @Query("SELECT  * FROM weekdays WHERE dialId = :dialId")
+     @Query("SELECT * FROM weekdays WHERE dialId = :dialId")
      LiveData<List<WeekdayEntity>> getWeekdaysByDialId(Long dialId);
 
      @Query("SELECT * FROM weekdays WHERE weekdayId = :weekdayId LIMIT 1")
