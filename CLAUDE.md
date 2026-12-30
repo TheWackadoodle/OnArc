@@ -49,7 +49,7 @@ Test files are 100% Claude's: writing, updating, fixing and pushing them. Matthe
 - **`Gemini_Claude Handoff.md` is the log book you share.** Read it only when the repo's commit history shows a new entry. Add an entry only when there's a commit. Use the set entry format in that file, and never change an old entry.
 
 ## Commit message format
-Use Matthew's format for every commit: one `* File:` block per changed file, a `-` bullet per change, then a sign-off. Claude signs `-Claude-` (Matthew signs `-Ya Boi-` / `-MS-`). The required attribution trailers go after the sign-off.
+Use Matthew's format for every commit: one `* File:` block per changed file, a `-` bullet per change, then a sign-off. Claude signs `- Claude`, and never anything else (Matthew signs `-Ya Boi-` / `-MS-`). Nothing goes after the sign-off: no `Co-Authored-By`, no session lines.
 
 ```
 * ArcTest.java:
@@ -59,10 +59,7 @@ Use Matthew's format for every commit: one `* File:` block per changed file, a `
 * CLAUDE.md:
 - Documented commit format
 
--Claude-
-
-Co-Authored-By: ...
-Claude-Session: ...
+- Claude
 ```
 
 ## Project basics
